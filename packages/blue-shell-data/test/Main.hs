@@ -2,12 +2,33 @@ module Main (main) where
 
 import BlueShell.Core
 import BlueShell.Data
+import Data.Either (isLeft)
 
 main :: IO ()
 main = do
   let experiment = Experiment "smoke" MK64 7 "local" [initialState]
   assert (renderExperiment experiment == "smoke,MK64,7,local,1") "experiment rendering"
   assert (reproducibilityHeader == "experiment_id,game,seed,git_commit,observation_count") "reproducibility header"
+  -- Synthetic annotations exercise the boundary; these are not gameplay data.
+  let observation = FrameObservation "fixture" "source" "segment" 12
+        (Seconds 0.4) (Seconds 0.1) 120 80 1 "approach" "clear"
+  assert (renderFrameObservation observation == Right
+    "fixture,source,segment,12,0.4,0.1,120.0,80.0,1.0,visible,approach,clear") "visible frame column order and units"
+  assert (renderFrameObservation (observation {frameNote = "edge, \"blurred\"\nreview"}) == Right
+    "fixture,source,segment,12,0.4,0.1,120.0,80.0,1.0,visible,approach,\"edge, \"\"blurred\"\"\nreview\"") "CSV preserves commas quotes and newlines"
+  assert (renderFrameObservation (observation {framePresentationTime = Seconds (-1)}) == Right
+    "fixture,source,segment,12,-1.0,0.1,120.0,80.0,1.0,visible,approach,clear") "signed source timestamps are supported"
+  mapM_ (\bad -> assert (isLeft (renderFrameObservation bad)) "invalid annotation is rejected")
+    [ observation {frameSourceId = " \t"}
+    , observation {frameSegmentId = ""}
+    , observation {frameIndex = -1}
+    , observation {frameElapsedTime = Seconds (-0.1)}
+    , observation {frameXPixel = -1}
+    , observation {frameYPixel = 0 / 0}
+    , observation {framePresentationTime = Seconds (1 / 0)}
+    , observation {frameUncertaintyPixel = -1}
+    , observation {frameUncertaintyPixel = 1 / 0}
+    ]
 
 assert :: Bool -> String -> IO ()
 assert condition message = if condition then pure () else fail message
