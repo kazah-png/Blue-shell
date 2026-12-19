@@ -8,10 +8,32 @@ Research priority: roadmap item 6, starting with MK64 and Double Dash. Source di
 | --- | --- | --- | --- | --- |
 | MK64-MANUAL-01 | MK64 | [Nintendo instruction booklet](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_8/Manual_Nintendo64_MarioKart64_EN.pdf), printed page 12, PDF page 7 | Official text inspected | Qualitative targeting reference only |
 | MKDD-GUIDE-01 | DoubleDash | [Speedrun.com: How to dodge a Blue Shell](https://www.speedrun.com/mkdd/guides/kcu9o) | Guide text inspected | Discovery index for the two videos below |
-| MKDD-VIDEO-01 | DoubleDash | [How to dodge blue shells](https://www.youtube.com/watch?v=Diq-u6IdtmI), TJazZ1337 | Metadata and guide reference found; frames not inspected | Candidate dodge and attack sequence |
+| MKDD-VIDEO-01 | DoubleDash | [How to dodge blue shells](https://www.youtube.com/watch?v=Diq-u6IdtmI), TJazZ1337 | Playback verified and three paused views inspected; edited timing detected | Qualitative evidence; not admitted for speed calibration |
 | MKDD-VIDEO-02 | DoubleDash | [Frame-by-frame guide linked by Eskimojoe365](https://www.youtube.com/watch?v=7HWp7DB1rKI) | Guide reference verified; direct video retrieval unavailable through the text reader | Candidate event timing; edited playback must be checked |
 
 The Nintendo manual describes pursuit of the leading kart and effects on other karts in the shell's path. It does not provide speed, acceleration, physical scale, or a target-lock duration. The community guide identifies footage to investigate; its description is not a measurement. No MK64 video has yet been accepted for quantitative extraction.
+
+## First visual inspection: MKDD-VIDEO-01
+
+Inspected on 2026-12-19 through the public YouTube player after a pre-roll advertisement. The page identifies TJazZ1337, publication date 2008-01-22, and a displayed content duration of 1:55. Three paused views of the content were inspected directly. The times below are approximate whole-second player labels, not decoded presentation timestamps or exact frame indices. No source frames are redistributed here.
+
+| Player position | Direct visual observation | Consequence for extraction |
+| --- | --- | --- |
+| About 0:23 | Kart drifting with blue wheel sparks; blue-shell warning icon near the bottom; HUD clock reads approximately 01:57.850 | Warning icon is not the shell's position; do not track it as a moving object |
+| About 0:28 | Large blue winged shell visible beside/above the kart; instructional text overlays much of the scene; HUD clock reads approximately 01:58.436 | Body centre is partially obscured; source playback and game clock do not advance at the same rate |
+| About 0:34 | Different, brightly lit track scene; HUD clock reads approximately 00:41 | Treat the transition as an edit and start a different segment; exact cut position is unlocalized |
+
+The first two sampled player positions are roughly five seconds apart, while their displayed game clocks differ by less than one second. This establishes that a one-to-one mapping from player time to game time is unsuitable for this interval. These sparse screenshots do not distinguish slow playback from inserted holds or locate every edit. Do not infer a single retiming factor for the complete video.
+
+```mermaid
+flowchart LR
+  A[Approx. 0:23: warning icon] --> B[Approx. 0:28: shell and text overlay]
+  B --> C[Approx. 0:34: different scene]
+  A -. timing mismatch .-> B
+  B -. segment boundary required .-> C
+```
+
+Admission result: accepted as directly inspected qualitative footage; not accepted as a calibrated trajectory or event-duration dataset. Resolution, decoded timestamps, frame rate, game revision, spatial scale, and retiming remain unverified. No `FrameObservation` rows are fabricated from player labels or screenshot coordinates. Next, inspect the frame-by-frame candidate and seek an uninterrupted segment with a readable game clock; map both clocks before numerical annotation.
 
 Source creators are credited as evidence providers, not repository contributors. Keep links and original annotations in the repository; public availability alone does not establish permission to redistribute complete recordings. Use playable public footage or supplied recordings and record their reuse conditions.
 
