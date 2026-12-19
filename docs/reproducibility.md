@@ -4,4 +4,3 @@ An experiment record contains a stable identifier, game identifier, random seed,
 
 The bundled MK64 CSV is a schema fixture, not a measured dataset. It exists to test import and export boundaries while the video-observation protocol is being developed.
 
-

@@ -8,4 +8,11 @@ library
   default-language: Haskell2010
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wpartial-fields -Wredundant-constraints -Werror
   build-depends: base >=4.18 && <5, blue-shell-core
+test-suite data-tests
+  type: exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is: Main.hs
+  build-depends: base, blue-shell-core, blue-shell-data
+  default-language: Haskell2010
+  ghc-options: -Wall -Werror
 

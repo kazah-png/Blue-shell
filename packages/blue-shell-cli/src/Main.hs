@@ -49,4 +49,3 @@ usage = putStrLn "blue-shell {simulate [GAME SECONDS STEP]|validate|conjecture|e
 usageError :: IO ()
 usageError = usage
 
-

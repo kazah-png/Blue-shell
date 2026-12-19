@@ -49,4 +49,3 @@ averageDerivative (Derivative v1 a1) (Derivative v2 a2) (Derivative v3 a3) (Deri
   where
     avg (Velocity (MetresPerSecond x1) (MetresPerSecond y1)) (Velocity (MetresPerSecond x2) (MetresPerSecond y2)) (Velocity (MetresPerSecond x3) (MetresPerSecond y3)) (Velocity (MetresPerSecond x4) (MetresPerSecond y4)) = Velocity (MetresPerSecond ((x1 + 2 * x2 + 2 * x3 + x4) / 6)) (MetresPerSecond ((y1 + 2 * y2 + 2 * y3 + y4) / 6))
 
-

@@ -1,5 +1,7 @@
 # BLUE-SHELL
 
+<p align="center"><img src="assets/blue-shell-icon.png" alt="Blue Shell computational research icon" width="256"></p>
+
 BLUE-SHELL is a Haskell computational research platform for explicit, reproducible models of the Spiny Shell across the Mario Kart series.
 
 The initial implementation provides a typed game registry, provenance-aware parameters, a pure fourth-order Runge–Kutta trajectory integrator with per-game acceleration, a thermodynamic energy budget, uncertainty intervals, conjecture evaluation, experiment records, and a command-line executable.
@@ -10,6 +12,13 @@ The initial implementation provides a typed game registry, provenance-aware para
 cabal build all
 cabal test all
 cabal run blue-shell -- simulate --game MK64 --seconds 5 --step 0.1
+```
+
+The current CLI accepts `simulate`, `validate`, `conjecture`, `export`, `version`, and `help`. For example:
+
+```text
+cabal run blue-shell -- simulate MK64 5 0.1
+cabal run blue-shell -- export > trajectory.csv
 ```
 
 The core model is deliberately dependency-light so it can be audited without a numerical runtime. The simulation uses SI units at its boundary and carries provenance on every game parameter.
@@ -28,8 +37,22 @@ The current environment used to prepare this checkout did not provide GHC, Cabal
 
 Every numeric input is classified as `EngineConstant`, `FittedParameter`, `ObservedValue`, `DerivedValue`, or `Conjecture`. A result is never promoted from a fitted model to an engine fact. See `docs/architecture.md` and `docs/thermodynamics.md`.
 
+## Repository map
+
+- `packages/blue-shell-core`: typed domain model and provenance registry.
+- `packages/blue-shell-physics`: pure Runge–Kutta integration and game acceleration.
+- `packages/blue-shell-thermo`: energy, heat-transfer, entropy, and exergy ledger.
+- `packages/blue-shell-measure`: interval conversion and cross-game scaling.
+- `packages/blue-shell-conjecture`: hypothesis status evaluation.
+- `packages/blue-shell-data`: reproducibility records and CSV boundary.
+- `packages/blue-shell-viz`: CSV and SVG trajectory output.
+- `packages/blue-shell-cli`: the `blue-shell` executable.
+- `prover/`: the Lean verification boundary.
+- `data/`: schema fixtures and scenario inputs.
+
+The icon in `assets/blue-shell-icon.png` is a project visual for documentation; it is not evidence about the game engine.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
 

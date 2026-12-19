@@ -13,4 +13,3 @@ main = do
 assert :: Bool -> String -> IO ()
 assert condition message = if condition then pure () else fail message
 
-
