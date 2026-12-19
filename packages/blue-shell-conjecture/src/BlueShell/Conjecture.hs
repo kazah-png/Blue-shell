@@ -1,9 +1,8 @@
 module BlueShell.Conjecture (Status(..), Conjecture(..), evaluateSpeedHypothesis) where
 
 import BlueShell.Core
-  ( GameId, TrajectoryState, Seconds(..)
+  ( GameId
   , mechanicsFor, mechanicsSpeed, parameterValue, parameterUncertainty
-  , stateTime
   )
 
 data Status = Supported | Falsified | Inconclusive | FormallyProvable deriving (Eq, Read, Show)
@@ -24,10 +23,3 @@ evaluateSpeedHypothesis game observed = Conjecture "speed remains bounded" state
       | observed < 0 = Falsified
       | observed <= nominal * (1 + parameterUncertainty (mechanicsSpeed mechanics)) = Supported
       | otherwise = Inconclusive
-
-trajectorySanity :: [TrajectoryState] -> Bool
-trajectorySanity states = length states >= 2 && all nonNegative times
-  where
-    times = map (unwrap . stateTime) states
-    unwrap (Seconds value) = value
-    nonNegative value = value >= 0
