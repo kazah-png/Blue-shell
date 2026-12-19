@@ -2,7 +2,7 @@
 
 BLUE-SHELL is a Haskell computational research platform for explicit, reproducible models of the Spiny Shell across the Mario Kart series.
 
-The initial implementation provides a typed game registry, provenance-aware parameters, a pure fourth-order Runge–Kutta trajectory integrator, a thermodynamic energy budget, uncertainty intervals, conjecture evaluation, experiment records, and a command-line executable.
+The initial implementation provides a typed game registry, provenance-aware parameters, a pure fourth-order Runge–Kutta trajectory integrator with per-game acceleration, a thermodynamic energy budget, uncertainty intervals, conjecture evaluation, experiment records, and a command-line executable.
 
 ## Quick start
 
@@ -31,4 +31,5 @@ Every numeric input is classified as `EngineConstant`, `FittedParameter`, `Obser
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
 
