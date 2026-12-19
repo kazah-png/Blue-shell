@@ -9,7 +9,7 @@ Research priority: roadmap item 6, starting with MK64 and Double Dash. Source di
 | MK64-MANUAL-01 | MK64 | [Nintendo instruction booklet](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_8/Manual_Nintendo64_MarioKart64_EN.pdf), printed page 12, PDF page 7 | Official text inspected | Qualitative targeting reference only |
 | MKDD-GUIDE-01 | DoubleDash | [Speedrun.com: How to dodge a Blue Shell](https://www.speedrun.com/mkdd/guides/kcu9o) | Guide text inspected | Discovery index for the two videos below |
 | MKDD-VIDEO-01 | DoubleDash | [How to dodge blue shells](https://www.youtube.com/watch?v=Diq-u6IdtmI), TJazZ1337 | Playback verified and three paused views inspected; edited timing detected | Qualitative evidence; not admitted for speed calibration |
-| MKDD-VIDEO-02 | DoubleDash | [Frame-by-frame guide linked by Eskimojoe365](https://www.youtube.com/watch?v=7HWp7DB1rKI) | Guide reference verified; direct video retrieval unavailable through the text reader | Candidate event timing; edited playback must be checked |
+| MKDD-VIDEO-02 | DoubleDash | [MKDD - Step by Step Blue Shell Dodge Tutorial](https://www.youtube.com/watch?v=7HWp7DB1rKI), Eskimo Joe | Browser playback verified; sampled gameplay hold and controller inset inspected | Qualitative input/attack reference; not admitted for direct timing calibration |
 
 The Nintendo manual describes pursuit of the leading kart and effects on other karts in the shell's path. It does not provide speed, acceleration, physical scale, or a target-lock duration. The community guide identifies footage to investigate; its description is not a measurement. No MK64 video has yet been accepted for quantitative extraction.
 
@@ -33,7 +33,31 @@ flowchart LR
   B -. segment boundary required .-> C
 ```
 
-Admission result: accepted as directly inspected qualitative footage; not accepted as a calibrated trajectory or event-duration dataset. Resolution, decoded timestamps, frame rate, game revision, spatial scale, and retiming remain unverified. No `FrameObservation` rows are fabricated from player labels or screenshot coordinates. Next, inspect the frame-by-frame candidate and seek an uninterrupted segment with a readable game clock; map both clocks before numerical annotation.
+Admission result: accepted as directly inspected qualitative footage; not accepted as a calibrated trajectory or event-duration dataset. Resolution, decoded timestamps, frame rate, game revision, spatial scale, and retiming remain unverified. No `FrameObservation` rows are fabricated from player labels or screenshot coordinates.
+
+## Second visual inspection: MKDD-VIDEO-02
+
+Inspected on 2026-12-19 using the public YouTube player. The visible page identifies Eskimo Joe, publication date 2015-08-19, and a displayed duration of about 12:19. The content includes gameplay and a separate controller-camera inset. Sampled views, rather than the complete recording, were inspected.
+
+The chapter navigation locates drift preparation at 1:08, mini-turbo charging at 2:16, dodge execution at 5:44, success review at 7:57, and aftermath discussion at 9:54. These are navigation aids, not measured boundaries of game events.
+
+| Player position | Direct visual observation | Admission consequence |
+| --- | --- | --- |
+| About 1:13 | Gameplay on the right, separate inset on the left; readable race clock around 01:46 | Multiple coordinate regions require an explicit gameplay crop |
+| About 5:51 | Kart, blue drift sparks and part of the blue shell visible; race clock around 01:48 | Candidate qualitative approach image; subtitles and controls obscure part of the view |
+| About 5:56 | Same apparent gameplay pose and unchanged displayed race clock; controller inset and subtitles differ | This sampled pair contains a gameplay hold or repeat; player elapsed time is not game elapsed time |
+
+```mermaid
+flowchart LR
+  A[Player about 5:51] --> B[Player about 5:56]
+  A --> C[Same apparent game pose and clock]
+  B --> C
+  C --> D[Separate playback time from game time]
+```
+
+The changing inset confirms that playback progressed even while the sampled gameplay image stayed fixed. The two samples do not prove that every intervening frame is identical or locate the hold boundaries. Do not fit speed to their five-second player-time difference, assume the whole tutorial has one slowdown factor, or count duplicate game states as independent observations. A controller demonstration is not a synchronized input log unless its synchronization is established separately.
+
+Admission result: both candidate tutorials are now playable and directly inspected as qualitative evidence. Neither has a calibrated temporal mapping or accepted numerical trajectory annotations. For the next extraction attempt, prioritize an uninterrupted original gameplay clip with readable race time; isolate replays, captions and commentary holds before recording frame observations. Revisit these tutorials for event ordering and visual cues rather than assigning engine timing constants from them.
 
 Source creators are credited as evidence providers, not repository contributors. Keep links and original annotations in the repository; public availability alone does not establish permission to redistribute complete recordings. Use playable public footage or supplied recordings and record their reuse conditions.
 
