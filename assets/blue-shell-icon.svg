@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">BLUE-SHELL computational research icon</title>
+  <desc id="desc">A blue spiny shell surrounded by trajectory lines on a scientific grid.</desc>
+  <defs>
+    <radialGradient id="shell" cx="35%" cy="25%" r="75%">
+      <stop offset="0" stop-color="#54d9ff"/>
+      <stop offset="0.45" stop-color="#1466e8"/>
+      <stop offset="1" stop-color="#062263"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#0b5aa4" stroke-width="1" opacity=".55"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" rx="48" fill="#061a39"/>
+  <rect x="24" y="24" width="464" height="464" rx="32" fill="url(#grid)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#38cfff" stroke-width="3" opacity=".75"/>
+  <path d="M50 390C130 150 330 140 460 92" fill="none" stroke="#59e3ff" stroke-width="5" stroke-dasharray="16 14"/>
+  <circle cx="460" cy="92" r="9" fill="#d5fbff"/>
+  <g transform="translate(256 270)">
+    <path d="M-154 54C-146-45-84-125 0-140C84-125 146-45 154 54C120 112 58 142 0 146C-58 142-120 112-154 54Z" fill="url(#shell)" stroke="#8deeff" stroke-width="6"/>
+    <path d="M-136 76C-74 112 74 112 136 76C112 130 58 160 0 164C-58 160-112 130-136 76Z" fill="#f0fbff"/>
+    <path d="M-85-70L-121-155L-48-104ZM85-70L121-155L48-104ZM-111 10L-178-36L-101-35ZM111 10L178-36L101-35Z" fill="#f4fcff" stroke="#9fdfff" stroke-width="5"/>
+    <path d="M-80-32C-48-62 48-62 80-32M-70 30C-38 4 38 4 70 30" fill="none" stroke="#8fe9ff" stroke-width="7" opacity=".8"/>
+  </g>
+</svg>
+
