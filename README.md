@@ -1,6 +1,6 @@
 # BLUE-SHELL
 
-![Blue Shell computational research icon](https://raw.githubusercontent.com/kazah-png/Blue-shell/main/assets/blue-shell-icon.svg)
+<img src="assets/blue-shell-icon.svg" alt="Blue Shell computational research icon" width="160" height="160">
 
 BLUE-SHELL is a Haskell computational research platform for explicit, reproducible models of the Spiny Shell across the Mario Kart series.
 
@@ -61,7 +61,7 @@ The SVG icon in `assets/blue-shell-icon.svg` is the scalable project visual for 
 
 Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot`. The image below, `data/export/mk64_nominal.svg`, is a hand-authored presentation fixture, not generated simulation output or measured data. The current plot command uses a fixed viewport that may clip longer trajectories.
 
-![MK64 nominal trajectory fixture](data/export/mk64_nominal.svg)
+<img src="data/export/mk64_nominal.svg" alt="MK64 nominal trajectory fixture" width="560">
 
 ## License
 
