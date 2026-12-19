@@ -11,16 +11,20 @@ The initial implementation provides a typed game registry, provenance-aware para
 ```text
 cabal build all
 cabal test all
-cabal run blue-shell -- simulate --game MK64 --seconds 5 --step 0.1
+cabal run blue-shell -- simulate MK64 5 0.1
 ```
 
-The current CLI accepts `simulate`, `validate`, `conjecture`, `export`, `version`, and `help`. For example:
+The current CLI accepts `simulate`, `validate`, `conjecture`, `export`, `plot`, `version`, and `help`. For example:
 
 ```text
 cabal run blue-shell -- simulate MK64 5 0.1
-cabal run blue-shell -- export > trajectory.csv
-cabal run blue-shell -- plot > trajectory.svg
+cabal run -v0 blue-shell -- export > trajectory.csv
+cabal run -v0 blue-shell -- plot > trajectory.svg
 ```
+
+Simulation arguments are positional: `GAME SECONDS STEP`. Game identifiers are `MK64`, `DoubleDash`, `DS`, `Wii`, `7`, `8`, and `World`. Use a nonnegative integer duration and a finite positive step; input validation is currently limited. The five-second example above emits 51 samples (including the initial state) and a final distance of approximately 87.5 metres under constant acceleration of 7 m/s² from rest.
+
+The `-v0` option suppresses Cabal's normal output when redirecting CSV or SVG. Currently, `export` produces only the initial state and the 0.1-second state, while `plot` renders a five-second simulation. These commands do not yet accept scenario arguments or produce matching datasets.
 
 The core model is deliberately dependency-light so it can be audited without a numerical runtime. The simulation uses SI units at its boundary and carries provenance on every game parameter.
 
@@ -32,7 +36,9 @@ The thermodynamic module is an assumption ledger: it computes kinetic energy, co
 
 ## Known limitations
 
-The current environment used to prepare this checkout did not provide GHC, Cabal, Lean, Ormolu, or HLint, so those checks must be run on a Haskell development machine. External packages such as `dimensional`, `uncertain`, `sqlite-simple`, and `Chart` are intentionally not required by the first executable slice; their integration is recorded in `ROADMAP.md`. The repository does not yet include extracted video observations or a formal Lean proof.
+GitHub Actions runs the Haskell build and tests, Haddock documentation generation, a source-marker scan, and the Lean build. See the [current workflow results](https://github.com/kazah-png/Blue-shell/actions). Ormolu and HLint are not currently run by these workflows. External packages such as `dimensional`, `uncertain`, `sqlite-simple`, and `Chart` are intentionally not required by the first executable slice; their integration is recorded in `ROADMAP.md`.
+
+The Lean project proves elementary natural-number properties of time, bounded addition, and a kinetic-energy expression. These proofs do not establish correctness of the Haskell integrator, floating-point calculations, or game mechanics. No extracted video observations are bundled.
 
 ## Research discipline
 
@@ -53,12 +59,10 @@ Every numeric input is classified as `EngineConstant`, `FittedParameter`, `Obser
 
 The SVG icon in `assets/blue-shell-icon.svg` is the scalable project visual for documentation. The generated PNG companion at `assets/blue-shell-icon.png` is retained for raster contexts; neither is evidence about the game engine.
 
-Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot` and illustrated in `data/export/mk64_nominal.svg`.
+Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot`. The image below, `data/export/mk64_nominal.svg`, is a hand-authored presentation fixture, not generated simulation output or measured data. The current plot command uses a fixed viewport that may clip longer trajectories.
 
 ![MK64 nominal trajectory fixture](data/export/mk64_nominal.svg)
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-
