@@ -1,6 +1,7 @@
 module Main (main) where
 
 import BlueShell.Conjecture
+import BlueShell.Core (GameId(MK64))
 
 main :: IO ()
 main = do
@@ -9,4 +10,3 @@ main = do
 
 assert :: Bool -> String -> IO ()
 assert condition message = if condition then pure () else fail message
-
