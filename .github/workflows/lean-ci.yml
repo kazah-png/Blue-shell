@@ -5,8 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean4-action@v1
-        with:
-          lake-package-directory: prover
-      - run: cd prover && lake build
+      - run: docker run --rm -v "${{ github.workspace }}:/workspace" -w /workspace/prover leanprover/lean4:v4.19.0 lake build
+
 
