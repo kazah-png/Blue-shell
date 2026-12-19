@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="MK64 nominal trajectory experiment">
+  <rect width="640" height="360" fill="#071a36"/>
+  <path d="M40 320H610M40 320V20" stroke="#9bdcff" stroke-width="2"/>
+  <polyline fill="none" stroke="#1565c0" stroke-width="3" points="40,320 50,319 60,316 70,311 80,304 90,295 100,284 110,271 120,256 130,239 140,220"/>
+  <text x="48" y="344" fill="#d7f2ff" font-family="sans-serif" font-size="14">MK64 nominal trajectory fixture</text>
+</svg>
+
