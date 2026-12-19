@@ -19,6 +19,7 @@ The current CLI accepts `simulate`, `validate`, `conjecture`, `export`, `version
 ```text
 cabal run blue-shell -- simulate MK64 5 0.1
 cabal run blue-shell -- export > trajectory.csv
+cabal run blue-shell -- plot > trajectory.svg
 ```
 
 The core model is deliberately dependency-light so it can be audited without a numerical runtime. The simulation uses SI units at its boundary and carries provenance on every game parameter.
@@ -52,7 +53,10 @@ Every numeric input is classified as `EngineConstant`, `FittedParameter`, `Obser
 
 The icon in `assets/blue-shell-icon.png` is a project visual for documentation; it is not evidence about the game engine.
 
+Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot` and illustrated in `data/export/mk64_nominal.svg`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
 
