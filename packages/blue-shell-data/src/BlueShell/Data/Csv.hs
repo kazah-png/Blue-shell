@@ -1,0 +1,67 @@
+module BlueShell.Data.Csv (parseFrameObservations) where
+
+import BlueShell.Core (Seconds(..))
+import BlueShell.Data
+  ( FrameObservation(..), frameObservationHeader, renderFrameObservation )
+import Text.Read (readMaybe)
+
+-- | Parse the visible-frame CSV format, preserving quoted multiline notes.
+-- This validates individual rows. Apply renderFrameSegment afterwards to check
+-- capture bounds, identity, ordering and the segment clock origin.
+parseFrameObservations :: String -> Either String [FrameObservation]
+parseFrameObservations input = do
+  records <- csvRecords (dropBom input)
+  expected <- csvRecords frameObservationHeader
+  case (records, expected) of
+    (header : rows, [required])
+      | header == required && not (null rows) -> traverse parseRow rows
+      | header /= required -> Left "Unexpected frame observation CSV header."
+      | otherwise -> Left "Frame observation CSV contains no observations."
+    _ -> Left "Frame observation CSV requires a header and observations."
+  where
+    dropBom ('\xfeff' : rest) = rest
+    dropBom value = value
+
+parseRow :: [String] -> Either String FrameObservation
+parseRow fields = case fields of
+  [experiment, source, segment, indexText, ptsText, elapsedText, xText, yText, uncertaintyText, visibility, event, note]
+    | visibility /= "visible" -> Left "Only visible frame observations are supported."
+    | otherwise -> do
+        index <- number "frame_index" indexText
+        pts <- number "pts_s" ptsText
+        elapsed <- number "elapsed_s" elapsedText
+        x <- number "shell_x_px" xText
+        y <- number "shell_y_px" yText
+        uncertainty <- number "uncertainty_px" uncertaintyText
+        let observation = FrameObservation experiment source segment index
+              (Seconds pts) (Seconds elapsed) x y uncertainty event note
+        _ <- renderFrameObservation observation
+        pure observation
+  _ -> Left "Each frame observation must contain exactly twelve fields."
+
+number :: Read a => String -> String -> Either String a
+number field value = case readMaybe value of
+  Just parsed -> Right parsed
+  Nothing -> Left ("Invalid numeric field: " ++ field)
+
+data CsvMode = FieldStart | Unquoted | Quoted | AfterQuote deriving (Eq)
+
+csvRecords :: String -> Either String [[String]]
+csvRecords = go FieldStart [] [] []
+  where
+    go Quoted _ _ _ [] = Left "Unterminated quoted CSV field."
+    go mode field fields rows []
+      | mode == FieldStart && null field && null fields = Right (reverse rows)
+      | otherwise = Right (reverse (reverse (reverse field : fields) : rows))
+    go Quoted field fields rows ('"' : '"' : rest) = go Quoted ('"' : field) fields rows rest
+    go Quoted field fields rows ('"' : rest) = go AfterQuote field fields rows rest
+    go Quoted field fields rows (character : rest) = go Quoted (character : field) fields rows rest
+    go _ field fields rows (',' : rest) = go FieldStart [] (reverse field : fields) rows rest
+    go _ field fields rows ('\r' : '\n' : rest) = endRecord field fields rows rest
+    go _ field fields rows ('\n' : rest) = endRecord field fields rows rest
+    go _ _ _ _ ('\r' : _) = Left "Bare carriage return outside a quoted CSV field."
+    go FieldStart field fields rows ('"' : rest) = go Quoted field fields rows rest
+    go _ _ _ _ ('"' : _) = Left "Unexpected quote in CSV field."
+    go AfterQuote _ _ _ _ = Left "Unexpected text after a quoted CSV field."
+    go _ field fields rows (character : rest) = go Unquoted (character : field) fields rows rest
+    endRecord field fields rows = go FieldStart [] [] (reverse (reverse field : fields) : rows)

@@ -2,6 +2,7 @@ module Main (main) where
 
 import BlueShell.Core
 import BlueShell.Data
+import BlueShell.Data.Csv (parseFrameObservations)
 import Data.Either (isLeft)
 
 main :: IO ()
@@ -32,6 +33,25 @@ main = do
   let segment = FrameSegment "fixture" "source" "segment" 640 480 (Seconds 0.3)
       next = observation {frameIndex = 15, framePresentationTime = Seconds 0.5,
         frameElapsedTime = Seconds 0.2, frameXPixel = 125}
+  case renderFrameSegment segment [observation {frameNote = "edge, \"blurred\"\r\nreview"}, next] of
+    Left message -> fail message
+    Right csv -> assert (parseFrameObservations csv == Right
+      [observation {frameNote = "edge, \"blurred\"\r\nreview"}, next]) "CSV import round trip preserves multiline annotations"
+  let validRow = "fixture,source,segment,12,0.4,0.1,120,80,1,visible,approach,clear"
+  assert (parseFrameObservations ('\xfeff' : frameObservationHeader ++ "\r\n" ++ validRow ++ "\r\n")
+    == Right [observation]) "CSV accepts BOM and CRLF"
+  assert (parseFrameObservations (frameObservationHeader ++ "\n" ++ validRow)
+    == Right [observation]) "CSV accepts missing final newline"
+  mapM_ (\csv -> assert (isLeft (parseFrameObservations csv)) "malformed CSV is rejected")
+    [ "", frameObservationHeader, "wrong\n" ++ validRow
+    , frameObservationHeader ++ "\n\"unterminated"
+    , frameObservationHeader ++ "\n\"fixture\"extra,source"
+    , frameObservationHeader ++ "\nfi\"xture,source"
+    , frameObservationHeader ++ "\n" ++ validRow ++ ",extra"
+    , frameObservationHeader ++ "\nfixture,source,segment,no,0.4,0.1,120,80,1,visible,approach,clear"
+    , frameObservationHeader ++ "\nfixture,source,segment,12,0.4,0.1,120,80,-1,visible,approach,clear"
+    , frameObservationHeader ++ "\nfixture,source,segment,12,0.4,0.1,120,80,1,occluded,approach,clear"
+    ]
   assert (renderFrameSegment segment [observation, next] == Right (unlines
     [ frameObservationHeader
     , "fixture,source,segment,12,0.4,0.1,120.0,80.0,1.0,visible,approach,clear"
