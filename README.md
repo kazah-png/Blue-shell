@@ -55,6 +55,8 @@ The icon in `assets/blue-shell-icon.png` is a project visual for documentation; 
 
 Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot` and illustrated in `data/export/mk64_nominal.svg`.
 
+![MK64 nominal trajectory fixture](data/export/mk64_nominal.svg)
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
