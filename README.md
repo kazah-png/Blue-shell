@@ -1,0 +1,35 @@
+# BLUE-SHELL
+
+BLUE-SHELL is a Haskell computational research platform for explicit, reproducible models of the Spiny Shell across the Mario Kart series.
+
+The initial implementation provides a typed game registry, provenance-aware parameters, a pure fourth-order Runge–Kutta trajectory integrator, a thermodynamic energy budget, uncertainty intervals, conjecture evaluation, experiment records, and a command-line executable.
+
+## Quick start
+
+```text
+cabal build all
+cabal test all
+cabal run blue-shell -- simulate --game MK64 --seconds 5 --step 0.1
+```
+
+The core model is deliberately dependency-light so it can be audited without a numerical runtime. The simulation uses SI units at its boundary and carries provenance on every game parameter.
+
+## Model status
+
+The MK64 and Double Dash parameter sets are reduced fitted models. They are useful for deterministic experiments, not claims about proprietary engine constants. Other games are represented in the registry and marked as planned or qualitative. No video-extracted dataset is bundled yet.
+
+The thermodynamic module is an assumption ledger: it computes kinetic energy, convective and radiative heat loss, entropy production, and an energy partition estimate. It is not a measurement of an in-game explosion.
+
+## Known limitations
+
+The current environment used to prepare this checkout did not provide GHC, Cabal, Lean, Ormolu, or HLint, so those checks must be run on a Haskell development machine. External packages such as `dimensional`, `uncertain`, `sqlite-simple`, and `Chart` are intentionally not required by the first executable slice; their integration is recorded in `ROADMAP.md`. The repository does not yet include extracted video observations or a formal Lean proof.
+
+## Research discipline
+
+Every numeric input is classified as `EngineConstant`, `FittedParameter`, `ObservedValue`, `DerivedValue`, or `Conjecture`. A result is never promoted from a fitted model to an engine fact. See `docs/architecture.md` and `docs/thermodynamics.md`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+
