@@ -77,6 +77,8 @@ Do not promote the current registry's nominal values to measured or fitted evide
 
 ## Required experiment artifacts
 
+`BlueShell.Viz.frameObservationSvg` now renders a validated `FrameSegment` and its visible observations as SVG in the capture's native pixel coordinates. Gold points mark annotations and blue rings show the supplied pixel uncertainty, clipped at capture bounds. The origin is top-left with x right and y down; frame gaps are left unconnected. Source/segment labels are escaped for XML, and each point includes a frame/time/uncertainty tooltip. Invalid or empty segments return an error. This library function produces an image-space annotation plot, not a calibrated world trajectory, fit report, or video overlay; it is not yet exposed by the CLI.
+
 Each accepted experiment must include its source manifest, annotation table, calibration assumptions, fit configuration, residuals, held-out errors, and a reproducible command with tool versions. Publish an SVG or PNG showing observations and the fitted trajectory, plus residuals against time and an event timeline with uncertainty. Label axes and units; show missing intervals and distinguish pixels from world coordinates. Use original plots when redistributing source frames is not permitted.
 
 The first extraction milestone is one auditable clip with timestamped annotations and a matching graphical report. A source list alone does not complete this milestone or validate the current game model.
