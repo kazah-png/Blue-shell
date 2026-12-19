@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker run --rm -v "$GITHUB_WORKSPACE:/workspace" -w /workspace haskell:9.6 bash -lc "cabal update && cabal haddock all && cabal test all"
+      - run: docker run --rm -v "$GITHUB_WORKSPACE:/workspace" -w /workspace haskell:9.6 bash -c "cabal update && cabal haddock all && cabal test all"
       - run: grep -RInE 'TODO|not implemented|password|api_key|private key' --exclude-dir=.git . && exit 1 || true
 
 
