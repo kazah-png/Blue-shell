@@ -17,20 +17,16 @@ main = do
     ["simulate", gameText, secondsText, stepText] -> case (parseGame gameText, readMaybe secondsText, readMaybe stepText) of
       (Just game, Just seconds, Just step) -> runSimulation game seconds step
       _ -> usageError
-    ["export"] -> putStrLn (trajectoryCsv (take 2 (simulate 1 (Seconds 0.1) acceleration initialState)))
+    ["export"] -> putStrLn (trajectoryCsv (take 2 (simulate 1 (Seconds 0.1) (gameAcceleration MK64) initialState)))
     ["help"] -> usage
     _ -> usageError
   where
-    acceleration _ = Velocity (MetresPerSecond 1) (MetresPerSecond 0)
 
 runSimulation :: GameId -> Int -> Double -> IO ()
 runSimulation game seconds step = do
-  let states = simulate (max 0 (round (fromIntegral seconds / step))) (Seconds step) acceleration initialState
+  let states = simulate (max 0 (round (fromIntegral seconds / step))) (Seconds step) (gameAcceleration game) initialState
   putStrLn ("game=" ++ show game ++ ",model=" ++ mechanicsFlightModel (mechanicsFor game))
   putStrLn ("samples=" ++ show (length states) ++ ",distance_m=" ++ show (trajectoryDistance (last states)))
-  where
-    acceleration _ = Velocity (MetresPerSecond 1) (MetresPerSecond 0)
-
 parseGame :: String -> Maybe GameId
 parseGame text = case text of
   "MK64" -> Just MK64
@@ -52,4 +48,5 @@ usage = putStrLn "blue-shell {simulate [GAME SECONDS STEP]|validate|conjecture|e
 
 usageError :: IO ()
 usageError = usage
+
 
