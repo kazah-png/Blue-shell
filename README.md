@@ -1,6 +1,6 @@
 # BLUE-SHELL
 
-<p align="center"><img src="https://raw.githubusercontent.com/kazah-png/Blue-shell/main/assets/blue-shell-icon.png" alt="Blue Shell computational research icon" width="256"></p>
+![Blue Shell computational research icon](https://raw.githubusercontent.com/kazah-png/Blue-shell/main/assets/blue-shell-icon.png)
 
 BLUE-SHELL is a Haskell computational research platform for explicit, reproducible models of the Spiny Shell across the Mario Kart series.
 
