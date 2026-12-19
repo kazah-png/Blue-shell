@@ -1,0 +1,15 @@
+packages:
+  packages/blue-shell-core
+  packages/blue-shell-physics
+  packages/blue-shell-thermo
+  packages/blue-shell-measure
+  packages/blue-shell-conjecture
+  packages/blue-shell-data
+  packages/blue-shell-viz
+  packages/blue-shell-bench
+  packages/blue-shell-cli
+
+optimization: 2
+tests: True
+benchmarks: True
+

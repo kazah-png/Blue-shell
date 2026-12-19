@@ -1,0 +1,16 @@
+name: Quality checks
+on: [push, pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: haskell-actions/setup@v2
+        with:
+          ghc-version: '9.6.7'
+          cabal-version: '3.10'
+      - run: cabal update
+      - run: cabal haddock all
+      - run: cabal test all
+      - run: grep -RInE 'TODO|not implemented|password|api_key|private key' --exclude-dir=.git . && exit 1 || true
+

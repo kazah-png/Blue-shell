@@ -1,0 +1,11 @@
+cabal-version: 3.0
+name: blue-shell-bench
+version: 0.1.0.0
+build-type: Simple
+executable blue-shell-bench
+  hs-source-dirs: src
+  main-is: Main.hs
+  default-language: Haskell2010
+  ghc-options: -Wall -Werror
+  build-depends: base >=4.18 && <5, blue-shell-core, blue-shell-physics
+

@@ -1,0 +1,12 @@
+name: Lean verification
+on: [push, pull_request]
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean4-action@v1
+        with:
+          lake-package-directory: prover
+      - run: cd prover && lake build
+

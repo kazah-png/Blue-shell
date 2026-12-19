@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+title: "BLUE-SHELL"
+message: "If you use this software, please cite it."
+authors:
+  - name: kazah-png
+    alias: kazah-png
+    website: "https://github.com/kazah-png"
+repository-code: "https://github.com/kazah-png/Blue-shell"
+license: MIT
+date-released: 2026-12-19
+

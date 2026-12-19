@@ -32,4 +32,3 @@ Every numeric input is classified as `EngineConstant`, `FittedParameter`, `Obser
 
 MIT. See [LICENSE](LICENSE).
 
-

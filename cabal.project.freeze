@@ -1,0 +1,3 @@
+active-repositories: hackage.haskell.org:secure:3
+constraints: any.base ==4.18.2.1
+
