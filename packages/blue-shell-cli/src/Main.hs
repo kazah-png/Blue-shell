@@ -18,6 +18,7 @@ main = do
       (Just game, Just seconds, Just step) -> runSimulation game seconds step
       _ -> usageError
     ["export"] -> putStrLn (trajectoryCsv (take 2 (simulate 1 (Seconds 0.1) (gameAcceleration MK64) initialState)))
+    ["plot"] -> putStrLn (trajectorySvg (simulate 50 (Seconds 0.1) (gameAcceleration MK64) initialState))
     ["help"] -> usage
     _ -> usageError
   where
@@ -44,8 +45,9 @@ readMaybe text = case reads text of
   _ -> Nothing
 
 usage :: IO ()
-usage = putStrLn "blue-shell {simulate [GAME SECONDS STEP]|validate|conjecture|export|version|help}"
+usage = putStrLn "blue-shell {simulate [GAME SECONDS STEP]|validate|conjecture|export|plot|version|help}"
 
 usageError :: IO ()
 usageError = usage
+
 
