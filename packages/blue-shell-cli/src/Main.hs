@@ -2,9 +2,15 @@ module Main (main) where
 
 import BlueShell.Conjecture
 import BlueShell.Core
+import BlueShell.Data (FrameObservation(..), FrameSegment(..))
+import BlueShell.Data.Csv (parseFrameObservations)
 import BlueShell.Physics
 import BlueShell.Viz
+import Control.Exception (evaluate)
 import System.Environment (getArgs)
+import System.Exit (exitFailure)
+import System.IO (hPutStrLn, stderr)
+import System.IO.Error (tryIOError)
 
 main :: IO ()
 main = do
@@ -19,9 +25,31 @@ main = do
       _ -> usageError
     ["export"] -> putStrLn (trajectoryCsv (take 2 (simulate 1 (Seconds 0.1) (gameAcceleration MK64) initialState)))
     ["plot"] -> putStrLn (trajectorySvg (simulate 50 (Seconds 0.1) (gameAcceleration MK64) initialState))
+    ["plot-frames", path, widthText, heightText, originText] ->
+      case (readMaybe widthText, readMaybe heightText, readMaybe originText) of
+        (Just width, Just height, Just origin) -> plotFrames path width height origin
+        _ -> usageError
     ["help"] -> usage
     _ -> usageError
-  where
+
+plotFrames :: FilePath -> Int -> Int -> Double -> IO ()
+plotFrames path width height origin = do
+  contents <- tryIOError $ do
+    input <- readFile path
+    _ <- evaluate (length input)
+    pure input
+  case contents of
+    Left exception -> commandError ("Cannot read annotation CSV: " ++ show exception)
+    Right input -> case parseFrameObservations input of
+      Left message -> commandError message
+      Right [] -> commandError "No visible observations to plot."
+      Right observations@(firstObservation : _) -> do
+        let segment = FrameSegment (frameExperimentId firstObservation)
+              (frameSourceId firstObservation) (frameSegmentId firstObservation)
+              width height (Seconds origin)
+        case frameObservationSvg segment observations of
+          Left message -> commandError message
+          Right svg -> putStr svg
 
 runSimulation :: GameId -> Int -> Double -> IO ()
 runSimulation game seconds step = do
@@ -45,9 +73,13 @@ readMaybe text = case reads text of
   _ -> Nothing
 
 usage :: IO ()
-usage = putStrLn "blue-shell {simulate [GAME SECONDS STEP]|validate|conjecture|export|plot|version|help}"
+usage = putStrLn usageText
+
+usageText :: String
+usageText = "blue-shell {simulate [GAME SECONDS STEP]|validate|conjecture|export|plot|plot-frames CSV WIDTH HEIGHT ORIGIN_SECONDS|version|help}"
 
 usageError :: IO ()
-usageError = usage
+usageError = commandError usageText
 
-
+commandError :: String -> IO ()
+commandError message = hPutStrLn stderr message >> exitFailure

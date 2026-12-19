@@ -1,0 +1,3 @@
+experiment_id,source_id,segment_id,frame_index,pts_s,elapsed_s,shell_x_px,shell_y_px,uncertainty_px,visibility,event,note
+synthetic-smoke,synthetic-source,segment-a,0,1.0,0.0,100,200,3,visible,approach,Synthetic regression fixture
+synthetic-smoke,synthetic-source,segment-a,5,1.2,0.2,110,210,4,visible,approach,Not gameplay measurements

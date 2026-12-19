@@ -1,6 +1,8 @@
 # BLUE-SHELL
 
-<img src="assets/blue-shell-icon.svg" alt="Blue Shell computational research icon" width="160" height="160">
+<p align="center">
+  <img src="assets/blue-shell-icon.svg" alt="Blue Shell computational research icon" width="160" height="160">
+</p>
 
 BLUE-SHELL is a Haskell computational research platform for explicit, reproducible models of the Spiny Shell across the Mario Kart series.
 
@@ -14,17 +16,20 @@ cabal test all
 cabal run blue-shell -- simulate MK64 5 0.1
 ```
 
-The current CLI accepts `simulate`, `validate`, `conjecture`, `export`, `plot`, `version`, and `help`. For example:
+The current CLI accepts `simulate`, `validate`, `conjecture`, `export`, `plot`, `plot-frames`, `version`, and `help`. For example:
 
 ```text
 cabal run blue-shell -- simulate MK64 5 0.1
 cabal run -v0 blue-shell -- export > trajectory.csv
 cabal run -v0 blue-shell -- plot > trajectory.svg
+cabal run -v0 blue-shell -- plot-frames tests/fixtures/frame-observations.csv 640 480 1 > annotations.svg
 ```
 
 Simulation arguments are positional: `GAME SECONDS STEP`. Game identifiers are `MK64`, `DoubleDash`, `DS`, `Wii`, `7`, `8`, and `World`. Use a nonnegative integer duration and a finite positive step; input validation is currently limited. The five-second example above emits 51 samples (including the initial state) and a final distance of approximately 87.5 metres under constant acceleration of 7 m/s² from rest.
 
 The `-v0` option suppresses Cabal's normal output when redirecting CSV or SVG. Currently, `export` produces only the initial state and the 0.1-second state, while `plot` renders a five-second simulation. These commands do not yet accept scenario arguments or produce matching datasets.
+
+`plot-frames CSV WIDTH HEIGHT ORIGIN_SECONDS` imports visible annotations and produces an SVG with coordinate-uncertainty rings in pixels. Width and height describe the decoded capture; the origin is its segment start in source presentation seconds. The example uses synthetic regression data, not game measurements. All rows must share the first row's experiment/source/segment identifiers and pass geometry and timing validation. Errors go to stderr with a nonzero exit code. See the [extraction protocol](docs/video_extraction.md) for the CSV schema and calibration limits.
 
 The core model is deliberately dependency-light so it can be audited without a numerical runtime. The simulation uses SI units at its boundary and carries provenance on every game parameter.
 
@@ -61,7 +66,9 @@ The SVG icon in `assets/blue-shell-icon.svg` is the scalable project visual for 
 
 Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot`. The image below, `data/export/mk64_nominal.svg`, is a hand-authored presentation fixture, not generated simulation output or measured data. The current plot command uses a fixed viewport that may clip longer trajectories.
 
-<img src="data/export/mk64_nominal.svg" alt="MK64 nominal trajectory fixture" width="560">
+<p align="center">
+  <img src="data/export/mk64_nominal.svg" alt="MK64 nominal trajectory fixture" width="560">
+</p>
 
 ## License
 
