@@ -1,6 +1,7 @@
 module BlueShell.Data
   ( Experiment(..), renderExperiment, reproducibilityHeader
   , FrameObservation(..), frameObservationHeader, renderFrameObservation
+  , FrameSegment(..), renderFrameSegment
   ) where
 
 import BlueShell.Core
@@ -70,3 +71,48 @@ csvField value
   where
     escape '"' = "\"\""
     escape character = [character]
+
+-- | Capture geometry and clock origin for one continuous annotation segment.
+data FrameSegment = FrameSegment
+  { segmentExperimentId :: String
+  , segmentSourceId :: String
+  , segmentId :: String
+  , segmentWidth :: Int
+  , segmentHeight :: Int
+  , segmentTimeOrigin :: Seconds
+  } deriving (Eq, Read, Show)
+
+-- | Validate an ordered, nonempty segment and render a complete CSV document.
+-- Frame indices and presentation times must increase strictly; gaps are allowed.
+-- Elapsed time must match source time minus origin within one microsecond.
+-- This does not establish capture rate, camera calibration or source authenticity.
+renderFrameSegment :: FrameSegment -> [FrameObservation] -> Either String String
+renderFrameSegment segment observations
+  | any (all isSpace) identifiers = Left "Segment identifiers must not be blank."
+  | segmentWidth segment <= 0 || segmentHeight segment <= 0 = Left "Image dimensions must be positive."
+  | isNaN origin || isInfinite origin = Left "Segment time origin must be finite."
+  | null observations = Left "A segment must contain visible observations."
+  | otherwise = do
+      rows <- traverse renderFrameObservation observations
+      if not (all matchesSegment observations)
+        then Left "Observation identifiers differ from the segment manifest."
+        else if not (all withinImage observations)
+          then Left "Observation lies outside the decoded image."
+          else if not (all consistentTime observations)
+            then Left "Elapsed time differs from the segment clock origin."
+            else if not (and (zipWith increasing observations (drop 1 observations)))
+              then Left "Frame indices and source times must increase strictly."
+              else Right (unlines (frameObservationHeader : rows))
+  where
+    identifiers = [segmentExperimentId segment, segmentSourceId segment, segmentId segment]
+    Seconds origin = segmentTimeOrigin segment
+    matchesSegment observation =
+      [frameExperimentId observation, frameSourceId observation, frameSegmentId observation] == identifiers
+    withinImage observation = frameXPixel observation < fromIntegral (segmentWidth segment)
+      && frameYPixel observation < fromIntegral (segmentHeight segment)
+    consistentTime observation = abs (elapsed - (pts - origin)) <= 1e-6
+      where
+        Seconds pts = framePresentationTime observation
+        Seconds elapsed = frameElapsedTime observation
+    increasing before after = frameIndex before < frameIndex after
+      && framePresentationTime before < framePresentationTime after

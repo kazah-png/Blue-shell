@@ -29,6 +29,31 @@ main = do
     , observation {frameUncertaintyPixel = -1}
     , observation {frameUncertaintyPixel = 1 / 0}
     ]
+  let segment = FrameSegment "fixture" "source" "segment" 640 480 (Seconds 0.3)
+      next = observation {frameIndex = 15, framePresentationTime = Seconds 0.5,
+        frameElapsedTime = Seconds 0.2, frameXPixel = 125}
+  assert (renderFrameSegment segment [observation, next] == Right (unlines
+    [ frameObservationHeader
+    , "fixture,source,segment,12,0.4,0.1,120.0,80.0,1.0,visible,approach,clear"
+    , "fixture,source,segment,15,0.5,0.2,125.0,80.0,1.0,visible,approach,clear"
+    ])) "segment accepts frame gaps and produces a complete table"
+  mapM_ (\rows -> assert (isLeft (renderFrameSegment segment rows)) "invalid segment rows are rejected")
+    [ []
+    , [observation, observation]
+    , [next, observation]
+    , [observation {frameSourceId = "other"}]
+    , [observation {frameXPixel = 640}]
+    , [observation {frameYPixel = 480}]
+    , [observation {frameElapsedTime = Seconds 0.2}]
+    , [observation, next {framePresentationTime = Seconds 0.4, frameElapsedTime = Seconds 0.1}]
+    ]
+  mapM_ (\bad -> assert (isLeft (renderFrameSegment bad [observation])) "invalid manifest is rejected")
+    [ segment {segmentWidth = 0}
+    , segment {segmentHeight = -1}
+    , segment {segmentSourceId = ""}
+    , segment {segmentTimeOrigin = Seconds (0 / 0)}
+    , segment {segmentTimeOrigin = Seconds (1 / 0)}
+    ]
 
 assert :: Bool -> String -> IO ()
 assert condition message = if condition then pure () else fail message
