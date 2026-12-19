@@ -62,16 +62,15 @@ data GameMechanics = GameMechanics
   } deriving (Eq, Read, Show)
 
 mechanicsFor :: GameId -> GameMechanics
-mechanicsFor game = case game of
-  MK64 -> entry game "ground-hugging" 1 32 7
-  DoubleDash -> entry game "aerial-hover" 2 34 8
-  DS -> entry game "aerial-refined-targeting" 1 36 8
-  Wii -> entry game "aerial-refined-targeting" 1 38 9
-  Seven -> entry game "aerial-refined-targeting" 1 40 9
-  Eight -> entry game "ground-homing" 1 42 10
-  World -> entry game "qualitative-pending-observations" 1 42 10
+mechanicsFor selectedGame = case selectedGame of
+  MK64 -> entry selectedGame "ground-hugging" 1 32 7
+  DoubleDash -> entry selectedGame "aerial-hover" 2 34 8
+  DS -> entry selectedGame "aerial-refined-targeting" 1 36 8
+  Wii -> entry selectedGame "aerial-refined-targeting" 1 38 9
+  Seven -> entry selectedGame "aerial-refined-targeting" 1 40 9
+  Eight -> entry selectedGame "ground-homing" 1 42 10
+  World -> entry selectedGame "qualitative-pending-observations" 1 42 10
   where
     entry game model rank speed acceleration = GameMechanics game model rank
       (parameter "nominal speed" speed "m/s" FittedParameter 0.15)
       (parameter "nominal acceleration" acceleration "m/s^2" FittedParameter 0.20)
-
