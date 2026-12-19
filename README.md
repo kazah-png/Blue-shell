@@ -1,6 +1,6 @@
 # BLUE-SHELL
 
-![Blue Shell computational research icon](https://raw.githubusercontent.com/kazah-png/Blue-shell/main/assets/blue-shell-icon.png)
+![Blue Shell computational research icon](https://raw.githubusercontent.com/kazah-png/Blue-shell/main/assets/blue-shell-icon.svg)
 
 BLUE-SHELL is a Haskell computational research platform for explicit, reproducible models of the Spiny Shell across the Mario Kart series.
 
@@ -51,7 +51,7 @@ Every numeric input is classified as `EngineConstant`, `FittedParameter`, `Obser
 - `prover/`: the Lean verification boundary.
 - `data/`: schema fixtures and scenario inputs.
 
-The icon in `assets/blue-shell-icon.png` is a project visual for documentation; it is not evidence about the game engine.
+The SVG icon in `assets/blue-shell-icon.svg` is the scalable project visual for documentation. The generated PNG companion at `assets/blue-shell-icon.png` is retained for raster contexts; neither is evidence about the game engine.
 
 Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot` and illustrated in `data/export/mk64_nominal.svg`.
 
