@@ -1,6 +1,6 @@
 # Video evidence and extraction protocol
 
-Research priority: roadmap item 6, starting with MK64 and Double Dash. Source discovery began on 2026-12-19. No frame measurements or calibrated parameters have been produced from the sources below. This document defines a manual extraction protocol. A Haskell CSV import/export boundary is available; an automated video decoder and SQLite experiment store are still planned.
+Research priority: roadmap item 6, starting with MK64 and Double Dash. Source discovery began on 2026-12-19. No frame measurements or calibrated parameters have been produced from the sources below. This document defines a manual annotation protocol. A Haskell CSV boundary and a local-video timestamp indexer are available; automatic shell tracking and a SQLite experiment store are still planned.
 
 ## Source register
 
@@ -80,6 +80,22 @@ flowchart LR
 ```
 
 ## Annotation contract
+
+### Index an available local recording
+
+With Python 3 and FFmpeg's `ffprobe` installed, run:
+
+```text
+python scripts/probe-video.py recording.mkv work/recording-timing --source-id YOUR-SOURCE-ID
+```
+
+The output directory must be new. The script selects the first video stream excluding attached pictures (`V:0`), decodes its frame metadata using [ffprobe](https://ffmpeg.org/ffprobe.html), and requires an integer PTS for every frame. It computes seconds as PTS multiplied by the stream's rational time base, not frame index divided by an advertised frame rate. Signed source timestamps and variable intervals are supported. Missing, duplicate or decreasing PTS, changing decoded dimensions, decoder errors, and absent frames reject the input; no timestamps are guessed or sorted to repair it. The subprocess limit is three minutes; use short clips, as frame metadata is held in memory.
+
+The bundle contains `frames.csv` (decoded index, integer PTS, source seconds, elapsed seconds, and successive intervals), `timing.svg` (intervals in milliseconds), and `manifest.json` (source identifier, file checksum, decoder version/options, geometry, time base, and script checksum). Integer PTS and the rational time base preserve exact timing; decimal CSV values use 30 significant digits. Elapsed time starts at the first decoded frame, which is not necessarily the event or annotation-segment origin. The first delta is blank; a one-frame clip has no interval. The indexer refuses to overwrite an existing output directory and checks that the source checksum remains unchanged during decoding.
+
+This timing table is not `FrameObservation` CSV: it contains no shell coordinates, event labels, or uncertainty estimates. It neither finds cuts nor detects repeated images, slow playback, camera motion, display rotation, or pixel-aspect corrections. Equal timestamp intervals do not establish unique game states or calibration to the race clock. Keep the source register and manual visual checks; decide segment boundaries and the annotated coordinate system separately. No source frames are exported by this command.
+
+CI generates a two-second, 5-fps synthetic test clip and checks all ten timestamps against the known schedule. Its `synthetic-video-timing` artifact includes the generated test clip, timing CSV/SVG, manifest, and reproduction commands. Tests also cover signed/variable timestamps and invalid input. This synthetic fixture is not evidence about MK64 or Double Dash.
 
 Store one row per visible observation with `experiment_id`, `source_id`, `segment_id`, `frame_index`, `pts_s`, `elapsed_s`, `shell_x_px`, `shell_y_px`, `uncertainty_px`, `visibility`, `event`, and `note`. `BlueShell.Data` now provides `FrameObservation`, `frameObservationHeader`, and a validated `renderFrameObservation` CSV encoder for this schema, separate from the existing trajectory export. Coordinates use the decoded frame's top-left origin, x to the right and y down. Describe the annotated point, such as the visible shell-body centre, and keep it consistent.
 

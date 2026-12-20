@@ -1,6 +1,19 @@
 name: Haskell build and test
 on: [push, pull_request]
 jobs:
+  video-timing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install video decoder
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Check local video timing extraction
+        run: python3 tests/integration/video-probe.py work/synthetic-video-timing
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-video-timing
+          path: work/synthetic-video-timing/
+          if-no-files-found: error
   build:
     runs-on: ubuntu-latest
     steps:

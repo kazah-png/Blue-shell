@@ -33,6 +33,8 @@ The `-v0` option suppresses Cabal's normal output when redirecting CSV or SVG. `
 
 The core model is deliberately dependency-light so it can be audited without a numerical runtime. The simulation uses SI units at its boundary and carries provenance on every game parameter.
 
+For an available local recording, `python scripts/probe-video.py recording.mkv work/recording-timing --source-id YOUR-SOURCE-ID` writes a frame timestamp table, interval SVG, and capture manifest using FFmpeg's `ffprobe`. It does not locate the shell or calibrate playback to game time. See the [video protocol](docs/video_extraction.md#index-an-available-local-recording); CI publishes a decoded synthetic demonstration as `synthetic-video-timing`.
+
 ## Model status
 
 The MK64 and Double Dash parameter sets are reduced fitted models. They are useful for deterministic experiments, not claims about proprietary engine constants. Other games are represented in the registry and marked as planned or qualitative. No video-extracted dataset is bundled yet.
