@@ -64,10 +64,12 @@ Every numeric input is classified as `EngineConstant`, `FittedParameter`, `Obser
 
 The SVG icon in `assets/blue-shell-icon.svg` is the scalable project visual for documentation. The generated PNG companion at `assets/blue-shell-icon.png` is retained for raster contexts; neither is evidence about the game engine.
 
-Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot`. Its spatial axes are labelled in metres and scale independently to fit all positions, including negative positions and stationary trajectories; angles and aspect ratio are not preserved. Gold and pink markers identify start and end. The image below, `data/export/mk64_nominal.svg`, is a hand-authored presentation fixture, not generated simulation output or measured data. Download the matching generated CSV/SVG bundle from a successful Haskell Actions run for the reproducible model experiment.
+Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot`. Its spatial axes are labelled in metres and scale independently to fit all positions, including negative positions and stationary trajectories; angles and aspect ratio are not preserved. Gold and pink markers identify start and end.
+
+The figure below is generated output from the five-second nominal MK64 model, with the matching [51-sample CSV](data/export/mk64_nominal.csv) and [revision/tool-version manifest](data/export/mk64_nominal-manifest.txt). All motion in this reduced model is along x, so its spatial trajectory is a horizontal line; it is not a time-versus-distance chart or a gameplay measurement. This snapshot was produced and validated by [Haskell Actions run 49](https://github.com/kazah-png/Blue-shell/actions/runs/50573434512). Later successful runs provide a fresh matching CSV/SVG bundle as a downloadable artifact.
 
 <p align="center">
-  <img src="data/export/mk64_nominal.svg" alt="MK64 nominal trajectory fixture" width="560">
+  <img src="data/export/mk64_nominal.svg" alt="Generated MK64 model trajectory: 51 samples over five seconds, x from 0 to 87.5 metres, y zero" width="560">
 </p>
 
 ## License

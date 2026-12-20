@@ -1,7 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="MK64 nominal trajectory experiment">
-  <rect width="640" height="360" fill="#071a36"/>
-  <path d="M40 320H610M40 320V20" stroke="#9bdcff" stroke-width="2"/>
-  <polyline fill="none" stroke="#1565c0" stroke-width="3" points="40,320 50,319 60,316 70,311 80,304 90,295 100,284 110,271 120,256 130,239 140,220"/>
-  <text x="48" y="344" fill="#d7f2ff" font-family="sans-serif" font-size="14">MK64 nominal trajectory fixture</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+<title id="title">Simulated trajectory</title>
+<desc id="desc">Model positions in metres, not video measurements. Axes scale independently to fit all samples; geometric angles are not preserved. Start is gold; end is pink.</desc>
+<rect width="640" height="360" fill="#071a36"/>
+<text x="320.0" y="24.0" text-anchor="middle" fill="#d7f2ff" font-family="sans-serif" font-size="12">Simulated trajectory (model only)</text>
+<path d="M88.0 48.0L88.0 298.0" stroke="#24415e"/>
+<text x="88.0" y="314.0" text-anchor="middle" fill="#d7f2ff" font-family="sans-serif" font-size="12">0.000</text>
+<path d="M214.0 48.0L214.0 298.0" stroke="#24415e"/>
+<text x="214.0" y="314.0" text-anchor="middle" fill="#d7f2ff" font-family="sans-serif" font-size="12">21.875</text>
+<path d="M340.0 48.0L340.0 298.0" stroke="#24415e"/>
+<text x="340.0" y="314.0" text-anchor="middle" fill="#d7f2ff" font-family="sans-serif" font-size="12">43.750</text>
+<path d="M466.0 48.0L466.0 298.0" stroke="#24415e"/>
+<text x="466.0" y="314.0" text-anchor="middle" fill="#d7f2ff" font-family="sans-serif" font-size="12">65.625</text>
+<path d="M592.0 48.0L592.0 298.0" stroke="#24415e"/>
+<text x="592.0" y="314.0" text-anchor="middle" fill="#d7f2ff" font-family="sans-serif" font-size="12">87.500</text>
+<path d="M72.0 282.0L608.0 282.0" stroke="#24415e"/>
+<text x="66.0" y="286.0" text-anchor="end" fill="#d7f2ff" font-family="sans-serif" font-size="12">-0.500</text>
+<path d="M72.0 227.0L608.0 227.0" stroke="#24415e"/>
+<text x="66.0" y="231.0" text-anchor="end" fill="#d7f2ff" font-family="sans-serif" font-size="12">-0.250</text>
+<path d="M72.0 172.0L608.0 172.0" stroke="#24415e"/>
+<text x="66.0" y="176.0" text-anchor="end" fill="#d7f2ff" font-family="sans-serif" font-size="12">0.000</text>
+<path d="M72.0 117.0L608.0 117.0" stroke="#24415e"/>
+<text x="66.0" y="121.0" text-anchor="end" fill="#d7f2ff" font-family="sans-serif" font-size="12">0.250</text>
+<path d="M72.0 62.0L608.0 62.0" stroke="#24415e"/>
+<text x="66.0" y="66.0" text-anchor="end" fill="#d7f2ff" font-family="sans-serif" font-size="12">0.500</text>
+<path d="M72 48V298H608" fill="none" stroke="#9bdcff"/>
+<text x="340.0" y="350.0" text-anchor="middle" fill="#d7f2ff" font-family="sans-serif" font-size="12">x (m)</text>
+<text x="22.0" y="40.0" text-anchor="start" fill="#d7f2ff" font-family="sans-serif" font-size="12">y (m)</text>
+<text x="340.0" y="330.0" text-anchor="middle" fill="#d7f2ff" font-family="sans-serif" font-size="12">Independent axis scales; gold: start / pink: end</text>
+<polyline fill="none" stroke="#64c8ff" stroke-width="2" points="88.0,172.0 88.2016,172.0 88.8064,172.0 89.8144,172.0 91.2256,172.0 93.04,172.0 95.2576,172.0 97.8784,172.0 100.9024,172.0 104.3296,172.0 108.16000000000001,172.0 112.3936,172.0 117.03040000000001,172.0 122.0704,172.0 127.51360000000001,172.0 133.36,172.0 139.6096,172.0 146.2624,172.0 153.3184,172.0 160.7776,172.0 168.64000000000001,172.0 176.9056,172.0 185.5744,172.0 194.6464,172.0 204.1216,172.0 214.0,172.0 224.28160000000003,172.0 234.96640000000002,172.0 246.05440000000002,172.0 257.5456,172.0 269.44,172.0 281.7376,172.0 294.4384,172.0 307.54239999999993,172.0 321.04959999999994,172.0 334.96,172.0 349.27359999999993,172.0 363.9903999999999,172.0 379.11039999999997,172.0 394.63359999999994,172.0 410.55999999999995,172.0 426.8896,172.0 443.6224,172.0 460.7584,172.0 478.2976,172.0 496.23999999999995,172.0 514.5856,172.0 533.3344,172.0 552.4864,172.0 572.0416,172.0 592.0,172.0"/>
+<circle cx="88.0" cy="172.0" r="4" fill="#ffcf5c"><title>Start: x=0.000 m; y=0.000 m</title></circle>
+<circle cx="592.0" cy="172.0" r="4" fill="#ff8fa3"><title>End: x=87.500 m; y=0.000 m</title></circle>
 </svg>
-
