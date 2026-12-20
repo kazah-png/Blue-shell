@@ -1,7 +1,7 @@
 module BlueShell.Data
   ( Experiment(..), renderExperiment, reproducibilityHeader
   , FrameObservation(..), frameObservationHeader, renderFrameObservation
-  , FrameSegment(..), renderFrameSegment
+  , FrameSegment(..), frameSegmentHeader, renderFrameSegmentManifest, renderFrameSegment
   ) where
 
 import BlueShell.Core
@@ -82,17 +82,38 @@ data FrameSegment = FrameSegment
   , segmentTimeOrigin :: Seconds
   } deriving (Eq, Read, Show)
 
+-- | Persist capture geometry and the source clock origin independently of rows.
+frameSegmentHeader :: String
+frameSegmentHeader = "experiment_id,source_id,segment_id,width_px,height_px,origin_s"
+
+renderFrameSegmentManifest :: FrameSegment -> Either String String
+renderFrameSegmentManifest segment = do
+  validateFrameSegment segment
+  pure (unlines [frameSegmentHeader, intercalate "," (map csvField
+    [ segmentExperimentId segment, segmentSourceId segment, segmentId segment
+    , show (segmentWidth segment), show (segmentHeight segment), show origin ])])
+  where
+    Seconds origin = segmentTimeOrigin segment
+
+validateFrameSegment :: FrameSegment -> Either String ()
+validateFrameSegment segment
+  | any (all isSpace) identifiers = Left "Segment identifiers must not be blank."
+  | segmentWidth segment <= 0 || segmentHeight segment <= 0 = Left "Image dimensions must be positive."
+  | isNaN origin || isInfinite origin = Left "Segment time origin must be finite."
+  | otherwise = Right ()
+  where
+    identifiers = [segmentExperimentId segment, segmentSourceId segment, segmentId segment]
+    Seconds origin = segmentTimeOrigin segment
+
 -- | Validate an ordered, nonempty segment and render a complete CSV document.
 -- Frame indices and presentation times must increase strictly; gaps are allowed.
 -- Elapsed time must match source time minus origin within one microsecond.
 -- This does not establish capture rate, camera calibration or source authenticity.
 renderFrameSegment :: FrameSegment -> [FrameObservation] -> Either String String
 renderFrameSegment segment observations
-  | any (all isSpace) identifiers = Left "Segment identifiers must not be blank."
-  | segmentWidth segment <= 0 || segmentHeight segment <= 0 = Left "Image dimensions must be positive."
-  | isNaN origin || isInfinite origin = Left "Segment time origin must be finite."
   | null observations = Left "A segment must contain visible observations."
   | otherwise = do
+      validateFrameSegment segment
       rows <- traverse renderFrameObservation observations
       if not (all matchesSegment observations)
         then Left "Observation identifiers differ from the segment manifest."
@@ -116,3 +137,4 @@ renderFrameSegment segment observations
         Seconds elapsed = frameElapsedTime observation
     increasing before after = frameIndex before < frameIndex after
       && framePresentationTime before < framePresentationTime after
+

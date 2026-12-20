@@ -1,8 +1,9 @@
-module BlueShell.Data.Csv (parseFrameObservations) where
+module BlueShell.Data.Csv (parseFrameObservations, parseFrameSegmentManifest) where
 
 import BlueShell.Core (Seconds(..))
 import BlueShell.Data
-  ( FrameObservation(..), frameObservationHeader, renderFrameObservation )
+  ( FrameObservation(..), frameObservationHeader, renderFrameObservation
+  , FrameSegment(..), frameSegmentHeader, renderFrameSegmentManifest )
 import Text.Read (readMaybe)
 
 -- | Parse the visible-frame CSV format, preserving quoted multiline notes.
@@ -18,9 +19,34 @@ parseFrameObservations input = do
       | header /= required -> Left "Unexpected frame observation CSV header."
       | otherwise -> Left "Frame observation CSV contains no observations."
     _ -> Left "Frame observation CSV requires a header and observations."
-  where
-    dropBom ('\xfeff' : rest) = rest
-    dropBom value = value
+
+-- | Read exactly one independently declared capture segment from its CSV file.
+-- This does not inspect the source video or establish spatial calibration.
+parseFrameSegmentManifest :: String -> Either String FrameSegment
+parseFrameSegmentManifest input = do
+  records <- csvRecords (dropBom input)
+  expected <- csvRecords frameSegmentHeader
+  case (records, expected) of
+    ([header, [experiment, source, segment, widthText, heightText, originText]], [required])
+      | header == required -> do
+          width <- dimension "width_px" widthText
+          height <- dimension "height_px" heightText
+          origin <- number "origin_s" originText
+          let manifest = FrameSegment experiment source segment width height (Seconds origin)
+          _ <- renderFrameSegmentManifest manifest
+          pure manifest
+    _ -> Left "Segment manifest requires the exact header and one six-field record."
+
+dropBom :: String -> String
+dropBom ('\xfeff' : rest) = rest
+dropBom value = value
+
+dimension :: String -> String -> Either String Int
+dimension field text = do
+  value <- number field text :: Either String Integer
+  if value <= 0 || value > toInteger (maxBound :: Int)
+    then Left ("Image dimension is outside the supported positive integer range: " ++ field)
+    else Right (fromInteger value)
 
 parseRow :: [String] -> Either String FrameObservation
 parseRow fields = case fields of

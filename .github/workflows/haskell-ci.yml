@@ -13,4 +13,9 @@ jobs:
           name: mk64-nominal-experiment
           path: work/nominal-experiment/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-frame-annotations
+          path: work/synthetic-frame-annotations/
+          if-no-files-found: error
 
