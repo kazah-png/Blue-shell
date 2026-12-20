@@ -1,0 +1,11 @@
+source_id,frame_index,pts,pts_s,elapsed_s,delta_pts_s
+synthetic-timing-fixture,0,0,0,0,
+synthetic-timing-fixture,1,200,0.2,0.2,0.2
+synthetic-timing-fixture,2,400,0.4,0.4,0.2
+synthetic-timing-fixture,3,600,0.6,0.6,0.2
+synthetic-timing-fixture,4,800,0.8,0.8,0.2
+synthetic-timing-fixture,5,1000,1,1,0.2
+synthetic-timing-fixture,6,1200,1.2,1.2,0.2
+synthetic-timing-fixture,7,1400,1.4,1.4,0.2
+synthetic-timing-fixture,8,1600,1.6,1.6,0.2
+synthetic-timing-fixture,9,1800,1.8,1.8,0.2

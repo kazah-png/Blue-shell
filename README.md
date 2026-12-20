@@ -8,6 +8,73 @@ BLUE-SHELL is a Haskell computational research platform for explicit, reproducib
 
 The initial implementation provides a typed game registry, provenance-aware parameters, a pure fourth-order Runge–Kutta trajectory integrator with per-game acceleration, a thermodynamic energy budget, uncertainty intervals, conjecture evaluation, experiment records, and a command-line executable.
 
+## Visual demonstrations
+
+These are generated outputs you can reproduce. The trajectory uses the nominal model; the annotation and timing examples use explicitly synthetic inputs. None is a measurement of gameplay.
+
+### Model trajectory
+
+<p align="center">
+  <img src="data/export/mk64_nominal.svg" alt="Nominal MK64 model: 51 samples over five seconds, x from 0 to 87.5 metres and y zero" width="560">
+</p>
+
+Five seconds of the nominal MK64 model, starting from rest. Gold marks the start and pink the end. This is a spatial x/y plot: the line is horizontal because this reduced model has no vertical motion. Axes scale independently in metres, so geometric angles are not preserved.
+
+<details>
+<summary>Data and reproduction</summary>
+
+[51-sample CSV](data/export/mk64_nominal.csv) · [Capture of tool versions and revision](data/export/mk64_nominal-manifest.txt) · [Generating Actions run](https://github.com/kazah-png/Blue-shell/actions/runs/50573434512)
+
+```text
+cabal run -v0 blue-shell -- plot > trajectory.svg
+cabal run -v0 blue-shell -- export > trajectory.csv
+```
+
+</details>
+
+### Frame annotations and uncertainty
+
+<p align="center">
+  <img src="data/examples/synthetic-annotations.svg" alt="Eight synthetic frame annotations: gold centres and blue pixel-uncertainty rings, with no interpolation between samples" width="560">
+</p>
+
+Eight invented positions demonstrate the annotation format. Gold dots are annotated centres; blue rings are the supplied coordinate uncertainty in pixels. The image origin is top-left, and missing frames are not connected or interpolated. The example's curved arrangement is illustrative, not a fitted shell trajectory.
+
+<details>
+<summary>Data and reproduction</summary>
+
+[Annotation CSV](data/examples/synthetic-annotations.csv) · [Segment declaration](data/examples/synthetic-segment.csv) · [Generation manifest](data/examples/synthetic-annotations-manifest.txt)
+
+```text
+cabal run -v0 blue-shell -- plot-frames data/examples/synthetic-annotations.csv data/examples/synthetic-segment.csv > annotations.svg
+```
+
+After building, `bash scripts/export-readme-demos.sh` recreates the image and its input bundle. Actions publishes it as `readme-annotation-demo`.
+
+</details>
+
+### Decoded video timing
+
+<p align="center">
+  <img src="data/examples/video-timing/timing.svg" alt="Synthetic five-fps video: nine decoded frame intervals of 200 milliseconds" width="560">
+</p>
+
+A generated two-second video contains ten frames at five frames per second. Its nine intervals are all 200 milliseconds. This checks source presentation timestamps; equal intervals do not establish unique game states or calibration to the game's clock.
+
+<details>
+<summary>Data and reproduction</summary>
+
+[Timestamp CSV](data/examples/video-timing/frames.csv) · [Capture manifest](data/examples/video-timing/manifest.json) · [Reproduction commands](data/examples/video-timing/fixture-command.txt) · [Generating Actions run](https://github.com/kazah-png/Blue-shell/actions/runs/50575314937)
+
+```text
+ffmpeg -f lavfi -i testsrc2=size=160x90:rate=5:duration=2 -c:v ffv1 synthetic.mkv
+python scripts/probe-video.py synthetic.mkv work/timing-demo --source-id synthetic-timing-fixture --synthetic
+```
+
+Choose a new output directory. The `synthetic-video-timing` Actions artifact also includes the generated source clip. See the [extraction protocol](docs/video_extraction.md) before applying this to gameplay.
+
+</details>
+
 ## Quick start
 
 ```text
@@ -66,13 +133,7 @@ Every numeric input is classified as `EngineConstant`, `FittedParameter`, `Obser
 
 The SVG icon in `assets/blue-shell-icon.svg` is the scalable project visual for documentation. The generated PNG companion at `assets/blue-shell-icon.png` is retained for raster contexts; neither is evidence about the game engine.
 
-Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot`. Its spatial axes are labelled in metres and scale independently to fit all positions, including negative positions and stationary trajectories; angles and aspect ratio are not preserved. Gold and pink markers identify start and end.
-
-The figure below is generated output from the five-second nominal MK64 model, with the matching [51-sample CSV](data/export/mk64_nominal.csv) and [revision/tool-version manifest](data/export/mk64_nominal-manifest.txt). All motion in this reduced model is along x, so its spatial trajectory is a horizontal line; it is not a time-versus-distance chart or a gameplay measurement. This snapshot was produced and validated by [Haskell Actions run 49](https://github.com/kazah-png/Blue-shell/actions/runs/50573434512). Later successful runs provide a fresh matching CSV/SVG bundle as a downloadable artifact.
-
-<p align="center">
-  <img src="data/export/mk64_nominal.svg" alt="Generated MK64 model trajectory: 51 samples over five seconds, x from 0 to 87.5 metres, y zero" width="560">
-</p>
+Every experiment should produce a graphical artifact alongside its tabular output. The demonstrations above are saved snapshots; successful Actions runs publish fresh CSV/SVG bundles with their provenance.
 
 ## License
 

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "source_id": "synthetic-timing-fixture",
+  "source_filename": "synthetic.mkv",
+  "source_sha256": "cb2c30fbf0ad520691e3cab623fae661686c94d415958f591b358feba6927957",
+  "script_sha256": "fbd4be6a8095cb5e185f9e982a506fa14f797abdf381551eff0bf02f02abae8b",
+  "source_kind": "synthetic",
+  "inspection_status": "timing_index_only",
+  "game_time_calibrated": false,
+  "spatially_calibrated": false,
+  "ffprobe_version": "ffprobe version 8.0.1-3ubuntu2 Copyright (c) 2007-2025 the FFmpeg developers",
+  "ffprobe_options": [
+    "-v",
+    "error",
+    "-select_streams",
+    "V:0",
+    "-show_frames",
+    "-show_streams",
+    "-show_entries",
+    "stream=index,codec_name,width,height,time_base,avg_frame_rate,r_frame_rate,sample_aspect_ratio:frame=stream_index,pts,width,height",
+    "-of",
+    "json"
+  ],
+  "stream": {
+    "index": 0,
+    "codec_name": "ffv1",
+    "width": 160,
+    "height": 90,
+    "time_base": "1/1000",
+    "avg_frame_rate": "5/1",
+    "r_frame_rate": "5/1",
+    "sample_aspect_ratio": "1:1"
+  },
+  "frame_count": 10,
+  "first_pts": 0,
+  "last_pts": 1800,
+  "timestamp_basis": "integer PTS multiplied by stream time_base",
+  "elapsed_origin": "first decoded frame PTS; not necessarily an event start",
+  "limits": "No cut, repeated-image, retiming, camera, or shell detection. No source frames redistributed."
+}

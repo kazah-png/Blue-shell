@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+<title id="title">Source frame timing: synthetic-timing-fixture</title>
+<desc id="desc">Decoded presentation intervals, not game time. Equal intervals do not rule out repeated images or editing.</desc>
+<rect width="640" height="360" fill="#071a36"/>
+<g fill="#d7f2ff" font-family="sans-serif" font-size="12">
+<text x="320" y="24" text-anchor="middle">Decoded source timing (not game time)</text>
+<text x="16" y="45">delta PTS (ms)</text>
+<text x="320" y="330" text-anchor="middle">Decoded frame index (interval ends here)</text>
+<text x="320" y="350" text-anchor="middle">Equal spacing does not establish unique game frames.</text>
+</g><path d="M72 55V290H610" fill="none" stroke="#9bdcff"/>
+<path d="M72 282H610" stroke="#24415e"/>
+<text x="66" y="286" text-anchor="end" fill="#d7f2ff" font-size="12">0</text>
+<path d="M72 177.0H610" stroke="#24415e"/>
+<text x="66" y="181.0" text-anchor="end" fill="#d7f2ff" font-size="12">100</text>
+<path d="M72 72H610" stroke="#24415e"/>
+<text x="66" y="76" text-anchor="end" fill="#d7f2ff" font-size="12">200</text>
+<circle cx="88.000000" cy="72.000000" r="3" fill="#ffcf5c"><title>Frame 1: 200 ms</title></circle>
+<circle cx="151.000000" cy="72.000000" r="3" fill="#ffcf5c"><title>Frame 2: 200 ms</title></circle>
+<circle cx="214.000000" cy="72.000000" r="3" fill="#ffcf5c"><title>Frame 3: 200 ms</title></circle>
+<circle cx="277.000000" cy="72.000000" r="3" fill="#ffcf5c"><title>Frame 4: 200 ms</title></circle>
+<circle cx="340.000000" cy="72.000000" r="3" fill="#ffcf5c"><title>Frame 5: 200 ms</title></circle>
+<circle cx="403.000000" cy="72.000000" r="3" fill="#ffcf5c"><title>Frame 6: 200 ms</title></circle>
+<circle cx="466.000000" cy="72.000000" r="3" fill="#ffcf5c"><title>Frame 7: 200 ms</title></circle>
+<circle cx="529.000000" cy="72.000000" r="3" fill="#ffcf5c"><title>Frame 8: 200 ms</title></circle>
+<circle cx="592.000000" cy="72.000000" r="3" fill="#ffcf5c"><title>Frame 9: 200 ms</title></circle>
+<text x="88" y="308" text-anchor="middle" fill="#d7f2ff" font-size="12">1</text>
+<text x="592" y="308" text-anchor="middle" fill="#d7f2ff" font-size="12">9</text>
+</svg>

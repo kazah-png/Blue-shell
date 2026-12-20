@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+<title id="title">synthetic-source / example-01</title>
+<desc id="desc">Visible frame annotations in pixels; origin top-left, x right, y down. Rings show supplied coordinate uncertainty, clipped at image bounds. Missing frames are not interpolated.</desc>
+<defs><clipPath id="capture"><rect width="640" height="360"/></clipPath></defs>
+<rect width="640" height="360" fill="#071a36"/>
+<g clip-path="url(#capture)">
+<g><title>frame 0; elapsed 0.0 s; uncertainty 6.0 px</title><circle cx="64.0" cy="290.0" r="6.0" fill="none" stroke="#8dd8ff" stroke-width="1"/><circle cx="64.0" cy="290.0" r="2.4" fill="#ffcf5c"/></g>
+<g><title>frame 5; elapsed 0.2 s; uncertainty 9.0 px</title><circle cx="125.0" cy="275.0" r="9.0" fill="none" stroke="#8dd8ff" stroke-width="1"/><circle cx="125.0" cy="275.0" r="2.4" fill="#ffcf5c"/></g>
+<g><title>frame 11; elapsed 0.44 s; uncertainty 12.0 px</title><circle cx="195.0" cy="245.0" r="12.0" fill="none" stroke="#8dd8ff" stroke-width="1"/><circle cx="195.0" cy="245.0" r="2.4" fill="#ffcf5c"/></g>
+<g><title>frame 19; elapsed 0.76 s; uncertainty 15.0 px</title><circle cx="270.0" cy="205.0" r="15.0" fill="none" stroke="#8dd8ff" stroke-width="1"/><circle cx="270.0" cy="205.0" r="2.4" fill="#ffcf5c"/></g>
+<g><title>frame 30; elapsed 1.2 s; uncertainty 12.0 px</title><circle cx="350.0" cy="155.0" r="12.0" fill="none" stroke="#8dd8ff" stroke-width="1"/><circle cx="350.0" cy="155.0" r="2.4" fill="#ffcf5c"/></g>
+<g><title>frame 44; elapsed 1.76 s; uncertainty 10.0 px</title><circle cx="430.0" cy="115.0" r="10.0" fill="none" stroke="#8dd8ff" stroke-width="1"/><circle cx="430.0" cy="115.0" r="2.4" fill="#ffcf5c"/></g>
+<g><title>frame 55; elapsed 2.2 s; uncertainty 8.0 px</title><circle cx="505.0" cy="85.0" r="8.0" fill="none" stroke="#8dd8ff" stroke-width="1"/><circle cx="505.0" cy="85.0" r="2.4" fill="#ffcf5c"/></g>
+<g><title>frame 67; elapsed 2.68 s; uncertainty 6.0 px</title><circle cx="570.0" cy="70.0" r="6.0" fill="none" stroke="#8dd8ff" stroke-width="1"/><circle cx="570.0" cy="70.0" r="2.4" fill="#ffcf5c"/></g>
+
+</g>
+<text x="9.0" y="18.0" fill="#d7f2ff" font-family="sans-serif" font-size="12.0">x right / y down (pixels)</text>
+</svg>

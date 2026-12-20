@@ -1,0 +1,5 @@
+Synthetic README illustration; not observed gameplay or a fitted trajectory.
+Command: blue-shell plot-frames synthetic-annotations.csv synthetic-segment.csv > frame-annotations.svg
+Revision: 63cf8ba35d3923635ab60ec4e2fb0bff107c5f80
+blue-shell 0.1.0.0
+The Glorious Glasgow Haskell Compilation System, version 9.6.7
