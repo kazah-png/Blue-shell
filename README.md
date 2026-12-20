@@ -27,7 +27,7 @@ cabal run -v0 blue-shell -- plot-frames tests/fixtures/frame-observations.csv 64
 
 Simulation arguments are positional: `GAME SECONDS STEP`. Game identifiers are `MK64`, `DoubleDash`, `DS`, `Wii`, `7`, `8`, and `World`. Use a nonnegative integer duration and a finite positive step; input validation is currently limited. The five-second example above emits 51 samples (including the initial state) and a final distance of approximately 87.5 metres under constant acceleration of 7 m/s² from rest.
 
-The `-v0` option suppresses Cabal's normal output when redirecting CSV or SVG. Currently, `export` produces only the initial state and the 0.1-second state, while `plot` renders a five-second simulation. These commands do not yet accept scenario arguments or produce matching datasets.
+The `-v0` option suppresses Cabal's normal output when redirecting CSV or SVG. `export` and `plot` describe the same five-second nominal MK64 simulation: 51 samples from rest at 0.1-second intervals, with a final x position of 87.5 metres. These two commands do not yet accept scenario arguments. After building, `bash scripts/export-nominal.sh` writes the matching CSV, SVG, and a revision/tool-version manifest to `work/nominal-experiment/`. Each successful Haskell Actions run provides this bundle as the `mk64-nominal-experiment` artifact after checking it against the constant-acceleration formula.
 
 `plot-frames CSV WIDTH HEIGHT ORIGIN_SECONDS` imports visible annotations and produces an SVG with coordinate-uncertainty rings in pixels. Width and height describe the decoded capture; the origin is its segment start in source presentation seconds. The example uses synthetic regression data, not game measurements. All rows must share the first row's experiment/source/segment identifiers and pass geometry and timing validation. Errors go to stderr with a nonzero exit code. See the [extraction protocol](docs/video_extraction.md) for the CSV schema and calibration limits.
 
@@ -64,7 +64,7 @@ Every numeric input is classified as `EngineConstant`, `FittedParameter`, `Obser
 
 The SVG icon in `assets/blue-shell-icon.svg` is the scalable project visual for documentation. The generated PNG companion at `assets/blue-shell-icon.png` is retained for raster contexts; neither is evidence about the game engine.
 
-Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot`. The image below, `data/export/mk64_nominal.svg`, is a hand-authored presentation fixture, not generated simulation output or measured data. The current plot command uses a fixed viewport that may clip longer trajectories.
+Every experiment should produce a graphical artifact alongside its tabular output. The current headless representation is SVG, available through `blue-shell plot`. Its spatial axes are labelled in metres and scale independently to fit all positions, including negative positions and stationary trajectories; angles and aspect ratio are not preserved. Gold and pink markers identify start and end. The image below, `data/export/mk64_nominal.svg`, is a hand-authored presentation fixture, not generated simulation output or measured data. Download the matching generated CSV/SVG bundle from a successful Haskell Actions run for the reproducible model experiment.
 
 <p align="center">
   <img src="data/export/mk64_nominal.svg" alt="MK64 nominal trajectory fixture" width="560">
@@ -73,3 +73,4 @@ Every experiment should produce a graphical artifact alongside its tabular outpu
 ## License
 
 MIT. See [LICENSE](LICENSE).
+

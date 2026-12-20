@@ -23,14 +23,18 @@ main = do
     ["simulate", gameText, secondsText, stepText] -> case (parseGame gameText, readMaybe secondsText, readMaybe stepText) of
       (Just game, Just seconds, Just step) -> runSimulation game seconds step
       _ -> usageError
-    ["export"] -> putStrLn (trajectoryCsv (take 2 (simulate 1 (Seconds 0.1) (gameAcceleration MK64) initialState)))
-    ["plot"] -> putStrLn (trajectorySvg (simulate 50 (Seconds 0.1) (gameAcceleration MK64) initialState))
+    ["export"] -> putStr (trajectoryCsv nominalTrajectory)
+    ["plot"] -> putStr (trajectorySvg nominalTrajectory)
     ["plot-frames", path, widthText, heightText, originText] ->
       case (readMaybe widthText, readMaybe heightText, readMaybe originText) of
         (Just width, Just height, Just origin) -> plotFrames path width height origin
         _ -> usageError
     ["help"] -> usage
     _ -> usageError
+
+-- Both artifacts describe the same five-second nominal model experiment.
+nominalTrajectory :: [TrajectoryState]
+nominalTrajectory = simulate 50 (Seconds 0.1) (gameAcceleration MK64) initialState
 
 plotFrames :: FilePath -> Int -> Int -> Double -> IO ()
 plotFrames path width height origin = do
@@ -83,3 +87,4 @@ usageError = commandError usageText
 
 commandError :: String -> IO ()
 commandError message = hPutStrLn stderr message >> exitFailure
+

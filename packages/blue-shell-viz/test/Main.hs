@@ -10,6 +10,18 @@ main = do
   let svg = trajectorySvg [initialState]
   assert ("<svg" `prefixOf` svg) "trajectory SVG has root element"
   assert ("<polyline" `contains` svg) "trajectory SVG has plotted path"
+  assert ("x (m)" `contains` svg && "y (m)" `contains` svg) "trajectory axes identify position units"
+  assert (not ("time / position" `contains` svg)) "spatial axes are not labelled as time"
+  let at x y = initialState {statePosition = Position (Metres x) (Metres y)}
+      longPlot = trajectorySvg [at 0 0, at 8750 0]
+      signedPlot = trajectorySvg [at (-100) (-30), at 100 30]
+      extremePlot = trajectorySvg [at (-1.0e308) 0, at 1.0e308 0]
+  assert ("points=\"88.0,172.0 592.0,172.0\"" `contains` longPlot) "long trajectory endpoints remain inside the viewport"
+  assert ("points=\"88.0,282.0 592.0,62.0\"" `contains` signedPlot) "negative positions fit and y increases upward"
+  assert ("points=\"88.0,172.0 592.0,172.0\"" `contains` extremePlot) "finite extreme coordinates do not overflow the projection"
+  assert ("No trajectory samples" `contains` trajectorySvg []) "empty trajectory is explicitly labelled"
+  assert ("Cannot plot non-finite positions" `contains` trajectorySvg [at (0 / 0) 0]) "invalid positions are explicitly labelled"
+  assert (not ("<polyline" `contains` trajectorySvg [at (1 / 0) 0])) "infinite coordinates do not produce invalid SVG geometry"
   -- Synthetic pixel annotations, not an extracted gameplay experiment.
   let segment = FrameSegment "fixture" "source<&>" "segment" 640 480 (Seconds 1)
       firstPoint = FrameObservation "fixture" "source<&>" "segment" 0

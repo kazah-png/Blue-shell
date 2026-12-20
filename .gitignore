@@ -9,4 +9,6 @@ cabal.project.local
 *.prof
 *.aux
 *.olean
+work/
+__pycache__/
 
