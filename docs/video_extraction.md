@@ -7,6 +7,7 @@ Research priority: roadmap item 6, starting with MK64 and Double Dash. Source di
 | ID | Game | Source | Inspection status | Intended use |
 | --- | --- | --- | --- | --- |
 | MK64-MANUAL-01 | MK64 | [Nintendo instruction booklet](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_8/Manual_Nintendo64_MarioKart64_EN.pdf), printed page 12, PDF page 7 | Official text inspected | Qualitative targeting reference only |
+| MK64-VIDEO-01 | MK64 | [Mario Kart 64 Spiny Shell Experiment](https://www.youtube.com/watch?v=-4-dczS7wrE), KingKool2099 | Four paused player views inspected on 2026-12-20; split-screen held-item setup | Qualitative held-item/contact example; not admitted for flight-speed fitting |
 | MKDD-GUIDE-01 | DoubleDash | [Speedrun.com: How to dodge a Blue Shell](https://www.speedrun.com/mkdd/guides/kcu9o) | Guide text inspected | Discovery index for the two videos below |
 | MKDD-VIDEO-01 | DoubleDash | [How to dodge blue shells](https://www.youtube.com/watch?v=Diq-u6IdtmI), TJazZ1337 | Playback verified and three paused views inspected; edited timing detected | Qualitative evidence; not admitted for speed calibration |
 | MKDD-VIDEO-02 | DoubleDash | [MKDD - Step by Step Blue Shell Dodge Tutorial](https://www.youtube.com/watch?v=7HWp7DB1rKI), Eskimo Joe | Browser playback verified; sampled gameplay hold and controller inset inspected | Qualitative input/attack reference; not admitted for direct timing calibration |
@@ -62,6 +63,36 @@ Admission result: both candidate tutorials are now playable and directly inspect
 Source creators are credited as evidence providers, not repository contributors. Keep links and original annotations in the repository; public availability alone does not establish permission to redistribute complete recordings. Use playable public footage or supplied recordings and record their reuse conditions.
 
 ## Admission and provenance
+
+### MK64 held-item inspection: MK64-VIDEO-01
+
+The public player identifies KingKool2099, publication date 2008-05-27, and a displayed length of 2:41. The creator describes real N64 hardware without cheats; this is an author claim, not independently verified hardware provenance. Four paused views were inspected on 2026-12-20 after the advertisement. Positions below are approximate player labels, not decoded timestamps. The [source record](../data/sources/mk64-video-01.json) preserves that distinction.
+
+| Player position | Visible evidence | Extraction consequence |
+| --- | --- | --- |
+| About 0:11 | Two stacked player views; Peach first, Luigi second; both display lap 1/3; instructional overlay | Record viewport identity and exclude overlay regions |
+| About 1:20 | Blue spiny shell immediately behind Peach's kart; Peach lap 2/3, Luigi lap 1/3 | Treat as a held-item candidate, not free-flight motion |
+| About 1:53 | Lower view shows Peach and the shell ahead of Luigi; text covers part of the upper view | Keep the two camera coordinate systems separate |
+| About 2:25 | Shell remains behind Peach; lower view shows Luigi's kart tilted in the air | Contact/recovery candidate; exact contact instant and cause require adjacent-frame review |
+
+No readable race clock was available in these sampled views. Sparse inspection does not establish uninterrupted footage, playback-rate fidelity, or the absence of repeated images. Hardware revision, capture frame rate, decoded timing, and world scale remain unverified. No source frames were downloaded or redistributed, and no numerical observations were inferred. Admission: qualitative evidence only; not a calibrated flight dataset.
+
+### Separate held objects from released trajectories
+
+A visible shell is not automatically a launched shell. Record the observable state (`held`, `released`, `contact_candidate`, or `unknown`) in segment notes before fitting. Held-object screen motion is coupled to the kart and camera, and must not enter the free-flight acceleration sample. Confirm a release with adjacent frames; when the transition is obscured, retain an uncertainty interval or leave the state unknown. The existing CSV `event` and `note` fields can carry these labels, but the importer does not infer or enforce them.
+
+```mermaid
+flowchart TD
+  A[Visible shell in selected player viewport] --> B{Release independently visible?}
+  B -->|Yes| C[Candidate released segment]
+  B -->|No: held or ambiguous| D[Held or unknown state; exclude from flight fit]
+  C --> E[Inspect timing, edits, camera and world scale]
+  E --> F{Calibration established?}
+  F -->|No| G[Qualitative or image-space evidence only]
+  F -->|Yes| H[Eligible for a documented flight fit]
+```
+
+This is an admission decision diagram, not a reconstruction of the video's trajectory. Split-screen views of the same interaction are dependent observations, not two independent experimental trials. Assign separate viewport/crop identities, preserve their transforms to the decoded image, and keep both views in the same original-event group when splitting training and validation data.
 
 For each candidate, record source ID, URL, creator, access date, game, region/revision, race class, track, kart/characters, mode, hardware or emulator, capture resolution, and known modifications. Mark unavailable information as unknown. Do not infer frame rate or game revision from the title.
 
