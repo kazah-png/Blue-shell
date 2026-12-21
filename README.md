@@ -140,6 +140,8 @@ Public-footage research now includes an [inspected MK64 contact candidate with a
 
 This status figure summarizes the [stored MK64 and Double Dash video records](data/sources/), including the two previously inspected Double Dash tutorials. It excludes synthetic fixtures and exploratory HUD readings from accepted coordinate-row counts. Regenerate it with `python scripts/source-overview.py`; Actions checks that it matches the records. The [inspection protocol](docs/video_extraction.md#source-register) explains admission limits and provenance.
 
+Export a queryable snapshot with `python scripts/source-catalog.py work/source-catalog` (choose a new directory). Actions publishes `video-source-catalog`: a SQLite database retaining the full source notes, the matching SVG overview, and a reproduction manifest. This persists declared evidence status, without adding measurements or changing admission. See the [catalog schema and read-only query example](docs/source_catalog.md).
+
 The thermodynamic module is an assumption ledger: it computes kinetic energy, convective and radiative heat loss, entropy production, and an energy partition estimate. It is not a measurement of an in-game explosion.
 
 ## Known limitations

@@ -1,0 +1,53 @@
+# SQLite source-register snapshots
+
+Use Python 3.9 or later, with its standard-library SQLite support, to build a new snapshot of `data/sources/*.json`:
+
+```text
+python scripts/source-catalog.py work/source-catalog
+```
+
+Choose a directory that does not exist. The command creates `sources.sqlite`, `overview.svg` and `manifest.json`; it does not modify the source JSON or update an existing database. Use `--revision COMMIT` to declare the corresponding repository revision, otherwise it is explicitly `unknown`. Actions supplies its actual revision and publishes this bundle as `video-source-catalog`. `--sources DIRECTORY` selects another directory of records following the same basic schema.
+
+The four current records are previously inspected MK64 and Double Dash sources, all declared qualitative-only with zero accepted coordinate rows. Exporting them is not a new inspection, and the original inspection dates remain unchanged. The SQLite catalog is a source-register snapshot, not an experiment store, annotation importer, calibration result or independent admission assessment. The JSON files remain the maintained records; changes require a fresh export.
+
+```mermaid
+flowchart LR
+  A[Source JSON records] --> B[Validate identifiers and summary fields]
+  B --> C[SQLite summary columns and complete JSON]
+  B --> D[Matching declared-status SVG]
+  C --> E[New bundle with reproduction manifest]
+  D --> E
+```
+
+The figure describes the export process, not a physical experiment. The exported `overview.svg` is generated from the same in-memory records inserted into SQLite, rather than a second read of potentially changed files.
+
+## Schema and provenance
+
+`PRAGMA user_version` is `1`. The `sources` table has one row per unique `source_id`:
+
+| Column | Meaning |
+| --- | --- |
+| `source_id` | Nonblank source identifier, primary key |
+| `game`, `admission`, `inspection_date`, `url`, `creator` | Declared source summary, retained as text |
+| `numerical_annotations` | Nonnegative count of accepted decoded-frame coordinate rows, not HUD readings |
+| `flight_fit_eligible` | Declared boolean, stored as SQLite `0` or `1` |
+| `record_json` | Complete record, including notes, sampled observations, nested fields and explicit nulls |
+| `record_sha256` | SHA-256 of the UTF-8 bytes of the stored canonical JSON text |
+
+Canonical JSON uses sorted keys, compact separators and unescaped Unicode. Its digest identifies that stored representation, **not** the original JSON file's formatting or a video recording. Parameterized inserts preserve quotes and text as data. Counts must fit SQLite's signed 64-bit integer storage. The shared overview loader checks required text fields, unique identifiers, annotation counts and booleans; it does not validate all nested fields, date/URL semantics, or the truth of source claims. Non-finite JSON numbers are rejected during serialization.
+
+The `metadata` table holds `key` and JSON-encoded `value_json`: schema version, declared repository revision, Python/SQLite versions, generator-script checksums, source count, total declared coordinate rows and scope. The external manifest repeats these values and adds SHA-256 checksums of the finalized database and SVG. These checksums identify artifacts, not authenticity. A revision supplied manually is a declaration; the script does not check it against Git or prove the input directory matches that revision. Reproducibility means equivalent stored records and figures; byte-identical SQLite files across SQLite versions are not promised.
+
+## Read-only query
+
+From the repository root, this command reads the default example output without creating or changing a database:
+
+```text
+python -c "import sqlite3; c=sqlite3.connect('file:work/source-catalog/sources.sqlite?mode=ro', uri=True); print(c.execute('SELECT source_id, admission, numerical_annotations FROM sources ORDER BY source_id').fetchall()); c.close()"
+```
+
+Use `SELECT record_json FROM sources WHERE source_id = ?` with a bound parameter when retrieving the complete evidence notes. Keep the SVG and manifest beside the database. Queries count stored declarations; neither record count nor annotation count establishes the number of independent experimental trials.
+
+## Validation and failure behavior
+
+`python tests/integration/source-catalog.py` tests full JSON round trips, stored digests, the matching graph, query totals, metadata and refusal to overwrite an existing bundle. Invalid or duplicate records fail before the destination is created. The database is built transactionally in a temporary directory, closed and checked with SQLite's integrity check before publication. A filesystem failure during the final directory copy can leave a partial output; the command then fails, and that directory must not be treated as a completed catalog. Preserve an existing bundle and use a new destination when retrying.

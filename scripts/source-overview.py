@@ -12,11 +12,13 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "assets" / "video-evidence.svg"
 
 
-def load_sources():
+def load_sources(directory=None):
     sources = []
     seen = set()
-    for path in sorted((ROOT / "data" / "sources").glob("*.json")):
+    for path in sorted((directory or ROOT / "data" / "sources").glob("*.json")):
         record = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(record, dict):
+            raise ValueError(f"{path.name}: expected a source record object")
         for field in ("source_id", "game", "admission", "inspection_date", "url", "creator"):
             if not isinstance(record.get(field), str) or not record[field].strip():
                 raise ValueError(f"{path.name}: missing text field {field}")

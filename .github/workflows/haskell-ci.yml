@@ -7,6 +7,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check stored video-source overview
         run: python3 scripts/source-overview.py --check
+      - name: Check and export SQLite source catalog
+        run: |
+          python3 tests/integration/source-catalog.py
+          python3 scripts/source-catalog.py work/source-catalog --revision "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-source-catalog
+          path: work/source-catalog/
+          if-no-files-found: error
       - name: Install video decoder
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Check local video timing extraction

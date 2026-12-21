@@ -20,6 +20,8 @@ Structured video records live in [`data/sources/`](../data/sources/). The Double
 
 The [source overview SVG](../assets/video-evidence.svg) is generated from these JSON declarations with `python scripts/source-overview.py`. CI runs the same command with `--check` to detect a stale figure and basic field/identifier errors. It summarizes declared admission and flight-fit eligibility; it does not independently approve a dataset or verify provenance. If a record changes, regenerate and commit the figure alongside it. Counts of source records are not counts of independent trials.
 
+The [SQLite source catalog](source_catalog.md) provides an optional queryable snapshot of those same JSON records, preserving their full contents alongside indexed summary fields, a matching SVG and a manifest. JSON remains the maintained source register. This catalog is not the planned experiment/annotation store and does not change any source's admission.
+
 ## First visual inspection: MKDD-VIDEO-01
 
 Inspected on 2026-12-19 through the public YouTube player after a pre-roll advertisement. The page identifies TJazZ1337, publication date 2008-01-22, and a displayed content duration of 1:55. Three paused views of the content were inspected directly. The times below are approximate whole-second player labels, not decoded presentation timestamps or exact frame indices. No source frames are redistributed here.
