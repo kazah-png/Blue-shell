@@ -92,6 +92,7 @@ cabal run blue-shell -- simulate MK64 5 0.1
 cabal run -v0 blue-shell -- export > trajectory.csv
 cabal run -v0 blue-shell -- plot > trajectory.svg
 cabal run -v0 blue-shell -- plot-frames tests/fixtures/frame-observations.csv tests/fixtures/frame-segment.csv > annotations.svg
+cabal run -v0 blue-shell -- plot-frames tests/fixtures/frame-observations.csv tests/fixtures/frame-segment.csv tests/fixtures/frame-timing.csv > checked-annotations.svg
 ```
 
 Simulation arguments are positional: `GAME SECONDS STEP`. Game identifiers are `MK64`, `DoubleDash`, `DS`, `Wii`, `7`, `8`, and `World`. Use a nonnegative integer duration and a finite positive step; input validation is currently limited. The five-second example above emits 51 samples (including the initial state) and a final distance of approximately 87.5 metres under constant acceleration of 7 m/s² from rest.
@@ -101,6 +102,8 @@ The `-v0` option suppresses Cabal's normal output when redirecting CSV or SVG. `
 `plot-frames CSV MANIFEST` imports visible annotations and produces an SVG with coordinate-uncertainty rings in pixels. The one-record manifest independently declares experiment/source/segment identifiers, decoded capture dimensions, and the segment's origin in source presentation seconds. Every annotation must agree with it and pass geometry and timing validation. The example uses synthetic regression data, not game measurements; CI publishes these inputs and the generated SVG as `synthetic-frame-annotations`. The older `plot-frames CSV WIDTH HEIGHT ORIGIN_SECONDS` form remains available but derives identifiers from the first row. Errors go to stderr with a nonzero exit code. See the [extraction protocol](docs/video_extraction.md) for both CSV schemas and calibration limits.
 
 The core model is deliberately dependency-light so it can be audited without a numerical runtime. The simulation uses SI units at its boundary and carries provenance on every game parameter.
+
+Add the optional third input, `plot-frames CSV MANIFEST TIMING_CSV`, to check annotations against the complete `frames.csv` produced by the local-video indexer. Source IDs, decoded frame indices and presentation times must agree before the SVG is emitted. Annotation gaps and later segment origins are supported; a missing frame or incorrect source time is rejected. This checks table consistency, not source authenticity or game-clock calibration. CI includes a matching synthetic timing table with the `synthetic-frame-annotations` visual artifact.
 
 For an available local recording, `python scripts/probe-video.py recording.mkv work/recording-timing --source-id YOUR-SOURCE-ID` writes a frame timestamp table, interval SVG, and capture manifest using FFmpeg's `ffprobe`. It does not locate the shell or calibrate playback to game time. See the [video protocol](docs/video_extraction.md#index-an-available-local-recording); CI publishes a decoded synthetic demonstration as `synthetic-video-timing`.
 

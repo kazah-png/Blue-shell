@@ -3,7 +3,8 @@ module Main (main) where
 import BlueShell.Conjecture
 import BlueShell.Core
 import BlueShell.Data (FrameObservation(..), FrameSegment(..))
-import BlueShell.Data.Csv (parseFrameObservations, parseFrameSegmentManifest)
+import BlueShell.Data.Csv (parseFrameObservations, parseFrameSegmentManifest, parseFrameTimings)
+import BlueShell.Data.Timing (validateObservationTimings)
 import BlueShell.Physics
 import BlueShell.Viz
 import Control.Exception (evaluate)
@@ -26,6 +27,7 @@ main = do
     ["export"] -> putStr (trajectoryCsv nominalTrajectory)
     ["plot"] -> putStr (trajectorySvg nominalTrajectory)
     ["plot-frames", path, manifestPath] -> plotFramesWithManifest path manifestPath
+    ["plot-frames", path, manifestPath, timingPath] -> plotFramesWithTiming path manifestPath timingPath
     ["plot-frames", path, widthText, heightText, originText] ->
       case (readMaybe widthText, readMaybe heightText, readMaybe originText) of
         (Just width, Just height, Just origin) -> plotFrames path width height origin
@@ -64,6 +66,21 @@ plotFramesWithManifest path manifestPath = do
         Left message -> commandError message
         Right svg -> putStr svg
 
+plotFramesWithTiming :: FilePath -> FilePath -> FilePath -> IO ()
+plotFramesWithTiming path manifestPath timingPath = do
+  observationsInput <- readInputFile path
+  manifestInput <- readInputFile manifestPath
+  timingInput <- readInputFile timingPath
+  let result = do
+        observations <- observationsInput >>= parseFrameObservations
+        segment <- manifestInput >>= parseFrameSegmentManifest
+        timings <- timingInput >>= parseFrameTimings
+        validateObservationTimings segment timings observations
+        frameObservationSvg segment observations
+  case result of
+    Left message -> commandError message
+    Right svg -> putStr svg
+
 readInputFile :: FilePath -> IO (Either String String)
 readInputFile path = do
   result <- tryIOError $ do
@@ -97,7 +114,7 @@ usage :: IO ()
 usage = putStrLn usageText
 
 usageText :: String
-usageText = "blue-shell {simulate [GAME SECONDS STEP]|validate|conjecture|export|plot|plot-frames CSV MANIFEST|plot-frames CSV WIDTH HEIGHT ORIGIN_SECONDS|version|help}"
+usageText = "blue-shell {simulate [GAME SECONDS STEP]|validate|conjecture|export|plot|plot-frames CSV MANIFEST [TIMING_CSV]|plot-frames CSV WIDTH HEIGHT ORIGIN_SECONDS|version|help}"
 
 usageError :: IO ()
 usageError = commandError usageText

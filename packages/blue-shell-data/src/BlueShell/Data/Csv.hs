@@ -1,10 +1,33 @@
-module BlueShell.Data.Csv (parseFrameObservations, parseFrameSegmentManifest) where
+module BlueShell.Data.Csv (parseFrameObservations, parseFrameSegmentManifest, parseFrameTimings) where
 
 import BlueShell.Core (Seconds(..))
 import BlueShell.Data
   ( FrameObservation(..), frameObservationHeader, renderFrameObservation
   , FrameSegment(..), frameSegmentHeader, renderFrameSegmentManifest )
 import Text.Read (readMaybe)
+import BlueShell.Data.Timing (FrameTiming(..), frameTimingHeader, validateFrameTimings)
+
+-- | Import the complete decimal timestamp table produced by probe-video.py.
+parseFrameTimings :: String -> Either String [FrameTiming]
+parseFrameTimings input = do
+  records <- csvRecords (dropBom input)
+  expected <- csvRecords frameTimingHeader
+  case (records, expected) of
+    (header : rows, [required]) | header == required -> do
+      timings <- traverse parseTimingRow rows
+      validateFrameTimings timings
+      pure timings
+    _ -> Left "Unexpected source timing CSV header."
+
+parseTimingRow :: [String] -> Either String FrameTiming
+parseTimingRow [source, indexText, ticksText, ptsText, elapsedText, deltaText] = do
+  index <- number "frame_index" indexText
+  ticks <- number "pts" ticksText
+  pts <- number "pts_s" ptsText
+  elapsed <- number "elapsed_s" elapsedText
+  delta <- if null deltaText then Right Nothing else Just . Seconds <$> number "delta_pts_s" deltaText
+  pure (FrameTiming source index ticks (Seconds pts) (Seconds elapsed) delta)
+parseTimingRow _ = Left "Each timing row must contain exactly six fields."
 
 -- | Parse the visible-frame CSV format, preserving quoted multiline notes.
 -- This validates individual rows. Apply renderFrameSegment afterwards to check

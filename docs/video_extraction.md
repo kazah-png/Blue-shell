@@ -161,6 +161,27 @@ This example matches the synthetic regression fixture, not a video source. Ident
 
 Prefer `blue-shell plot-frames observations.csv segment.csv > annotations.svg`. It checks all observation identities against the saved manifest instead of accepting the first row's identifiers as the declaration. Store both CSV inputs beside the SVG so the plot can be recreated without reconstructing arguments from a shell history.
 
+When a decoded timing bundle is available, also supply its complete `frames.csv`:
+
+```text
+blue-shell plot-frames observations.csv segment.csv work/recording-timing/frames.csv > annotations.svg
+```
+
+`BlueShell.Data.Csv.parseFrameTimings` reads the indexer's exact six-column header. `BlueShell.Data.Timing.validateFrameTimings` requires a nonempty, single-source table with consecutive indices starting at zero, increasing integer PTS and source seconds, finite nonnegative elapsed times relative to the first row, and positive matching deltas after the initial blank. CSV quoting, BOM and CRLF are supported. Signed source origins and variable frame intervals remain valid. Supply the complete decoded index, not a renumbered selection or a table with missing rows.
+
+`validateObservationTimings` first validates the annotation segment, then checks that its source ID matches the timing table and every annotated frame exists with matching source presentation seconds. Decimal comparisons allow one microsecond, consistent with the segment boundary. The annotation segment may have a later origin than the recording; its elapsed times need not equal the source index's elapsed times. Unannotated frames may be skipped. Failed checks produce stderr and a nonzero exit status without SVG output; valid data produces the same plot as the existing forms.
+
+```mermaid
+flowchart LR
+  A[Complete decoded timing CSV] --> D[Match source, frame index and source seconds]
+  B[Visible annotation CSV] --> D
+  C[Independent segment declaration] --> D
+  D -->|Consistent| E[Annotation SVG with uncertainty rings]
+  D -->|Mismatch or missing frame| F[Reject without a plot]
+```
+
+This is a consistency check against a supplied decimal table, not a check of the actual recording, source checksum, rational tick-to-second mapping, image dimensions against the decoder, or the shell's visible location. Retain the timing/extraction manifests and verify provenance separately. It does not calibrate game time or infer world coordinates. CI tests source/time/index mismatches that still pass the ordinary segment checks, and includes the synthetic timing table with the annotation CSV, segment declaration and resulting SVG in `synthetic-frame-annotations`.
+
 `BlueShell.Data.Csv.parseFrameObservations` imports the exact twelve-column header and visible rows into Haskell records. It handles quoted commas, doubled quotes, embedded line breaks, LF/CRLF record separators, and an optional leading Unicode BOM. It rejects missing observations, malformed quoting, unexpected headers or column counts, unsupported visibility, and invalid row values. Apply `renderFrameSegment` or `frameObservationSvg` with the capture manifest after parsing to enforce segment-level constraints. CSV import does not decode video, infer frame rate, or establish that a source was inspected.
 
 Use decoded presentation timestamps for elapsed time. Only use frame differences divided by frame rate after establishing constant-rate capture without duplicated frames or retiming. Keep source playback time separate from game time. Event labels can include first visible shell, approach, apparent attack transition, impact, dodge, and loss of visibility. Annotate ambiguous events with earliest/latest possible timestamps; do not identify internal target lock from appearance alone.
@@ -179,7 +200,7 @@ Do not promote the current registry's nominal values to measured or fitted evide
 
 `BlueShell.Viz.frameObservationSvg` now renders a validated `FrameSegment` and its visible observations as SVG in the capture's native pixel coordinates. Gold points mark annotations and blue rings show the supplied pixel uncertainty, clipped at capture bounds. The origin is top-left with x right and y down; frame gaps are left unconnected. Source/segment labels are escaped for XML, and each point includes a frame/time/uncertainty tooltip. Invalid or empty segments return an error. This function produces an image-space annotation plot, not a calibrated world trajectory, fit report, or video overlay.
 
-Both CLI forms combine CSV import, segment validation, and SVG rendering. The legacy `blue-shell plot-frames CSV WIDTH HEIGHT ORIGIN_SECONDS` uses identifiers from the first row and checks all remaining rows against them; users must separately confirm these identifiers against their source register. The preferred `blue-shell plot-frames CSV MANIFEST` reads the independent declaration from disk. SVG is written to stdout; read/parse/validation errors are written to stderr with failure status. CI checks identical output for equivalent inputs, rejects mismatched experiment/source/segment identities, geometry and timing, and publishes the synthetic input pair and SVG in the `synthetic-frame-annotations` artifact.
+All CLI forms combine CSV import, segment validation, and SVG rendering. The legacy `blue-shell plot-frames CSV WIDTH HEIGHT ORIGIN_SECONDS` uses identifiers from the first row and checks all remaining rows against them; users must separately confirm these identifiers against their source register. The preferred `blue-shell plot-frames CSV MANIFEST [TIMING_CSV]` reads the independent declaration from disk, with optional source-index checks described above. SVG is written to stdout; read/parse/validation errors are written to stderr with failure status. CI checks identical output for equivalent inputs, rejects mismatched experiment/source/segment identities, geometry and timing, and publishes the synthetic inputs and SVG in the `synthetic-frame-annotations` artifact.
 
 Each accepted experiment must include its source manifest, annotation table, calibration assumptions, fit configuration, residuals, held-out errors, and a reproducible command with tool versions. Publish an SVG or PNG showing observations and the fitted trajectory, plus residuals against time and an event timeline with uncertainty. Label axes and units; show missing intervals and distinguish pixels from world coordinates. Use original plots when redistributing source frames is not permitted.
 
