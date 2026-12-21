@@ -107,6 +107,8 @@ Add the optional third input, `plot-frames CSV MANIFEST TIMING_CSV`, to check an
 
 For an available local recording, `python scripts/probe-video.py recording.mkv work/recording-timing --source-id YOUR-SOURCE-ID` writes a frame timestamp table, interval SVG, and capture manifest using FFmpeg's `ffprobe`. It does not locate the shell or calibrate playback to game time. See the [video protocol](docs/video_extraction.md#index-an-available-local-recording); CI publishes a decoded synthetic demonstration as `synthetic-video-timing`.
 
+Before annotating a saved extraction, run `python scripts/verify-video-bundle.py recording.mkv work/recording-frames --source-id YOUR-SOURCE-ID --with-images` (Python 3.9+). It checks that the source, timing CSV/SVG and selected PNGs agree with their manifests and timestamp mappings. Omit `--with-images` for a timing-only bundle. Current synthetic Actions artifacts include the JSON verification report beside their graphics; see [verification scope and older bundles](docs/video_extraction.md#verify-a-saved-bundle-before-annotation).
+
 ## Model status
 
 The MK64 and Double Dash parameter sets are reduced fitted models. They are useful for deterministic experiments, not claims about proprietary engine constants. Other games are represented in the registry and marked as planned or qualitative. No video-extracted dataset is bundled yet.

@@ -141,6 +141,9 @@ def run_probe(source, destination, source_id, ffprobe="ffprobe", synthetic=False
             writer.writerow([source_id, index, pts, decimal_time(pts * time_base),
                              decimal_time((pts - timestamps[0]) * time_base), delta])
     (destination / "timing.svg").write_text(figure, encoding="utf-8")
+    manifest["artifact_sha256"] = {
+        name: sha256_file(destination / name) for name in ("frames.csv", "timing.svg")
+    }
     (destination / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
 

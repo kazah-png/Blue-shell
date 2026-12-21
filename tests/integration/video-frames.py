@@ -80,6 +80,62 @@ class VideoFrameTests(unittest.TestCase):
             self.assertEqual(gallery.count("<figure>"), 3)
             for row in selected:
                 self.assertIn('src="' + row["file"] + '"', gallery)
+            verification_cli = [sys.executable, str(ROOT / "scripts" / "verify-video-bundle.py"),
+                                str(source), str(destination), "--source-id", source_id, "--with-images"]
+            verified = subprocess.run(verification_cli, capture_output=True, text=True, timeout=30)
+            self.assertEqual(verified.returncode, 0, verified.stderr)
+            report = json.loads(verified.stdout)
+            self.assertEqual(report["frame_count"], 10)
+            self.assertEqual(report["images_checked"], 3)
+
+            def rejects_bundle(reason=None):
+                failed = subprocess.run(verification_cli, capture_output=True, text=True, timeout=30)
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertEqual(failed.stdout, "")
+                self.assertIn("Bundle verification failed:", failed.stderr)
+                if reason:
+                    self.assertIn(reason, failed.stderr)
+
+            # File changes must be detected even when the changed image remains readable.
+            for path in (source, destination / "frames.csv", destination / "timing.svg",
+                         destination / selected[0]["file"], destination / "manifest.json"):
+                original = path.read_bytes()
+                try:
+                    path.write_bytes(original + b"\n")
+                    rejects_bundle()
+                finally:
+                    path.write_bytes(original)
+            extraction_path = destination / "extraction.json"
+            original = extraction_path.read_bytes()
+            try:
+                changed = json.loads(original)
+                changed["frames"][0]["frame_index"] = 1
+                extraction_path.write_text(json.dumps(changed), encoding="utf-8")
+                rejects_bundle()
+                changed["frames"][0]["frame_index"] = 0
+                changed["frames"][0]["file"] = "../outside.png"
+                extraction_path.write_text(json.dumps(changed), encoding="utf-8")
+                rejects_bundle()
+            finally:
+                extraction_path.write_bytes(original)
+            timing_path = destination / "manifest.json"
+            original = timing_path.read_bytes()
+            try:
+                changed = json.loads(original)
+                del changed["artifact_sha256"]
+                timing_path.write_text(json.dumps(changed), encoding="utf-8")
+                rejects_bundle()
+                changed = json.loads(original)
+                changed["stream"]["time_base"] = "1/2000"
+                timing_path.write_text(json.dumps(changed), encoding="utf-8")
+                # The CSV checksum still agrees, but its seconds no longer match the rational time base.
+                rejects_bundle("recorded rational time base")
+            finally:
+                timing_path.write_bytes(original)
+            wrong_source = subprocess.run(verification_cli[:-2] + ["another-source", "--with-images"],
+                                          capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(wrong_source.returncode, 0)
+            self.assertEqual(wrong_source.stdout, "")
             before = (destination / "extraction.json").read_bytes()
             repeated = subprocess.run(cli, capture_output=True, text=True, timeout=30)
             self.assertNotEqual(repeated.returncode, 0)
@@ -93,6 +149,7 @@ class VideoFrameTests(unittest.TestCase):
                 self.assertNotEqual(failed.returncode, 0)
                 self.assertFalse(invalid.exists())
             if ARTIFACT_DIR:
+                (destination / "verification.json").write_text(verified.stdout, encoding="utf-8")
                 shutil.copyfile(source, destination / source.name)
                 (destination / "fixture-command.txt").write_text(
                     "Synthetic variable-timing fixture, not gameplay.\n"

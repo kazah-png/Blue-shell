@@ -158,7 +158,7 @@ python scripts/probe-video.py recording.mkv work/recording-timing --source-id YO
 
 The output directory must be new. The script selects the first video stream excluding attached pictures (`V:0`), decodes its frame metadata using [ffprobe](https://ffmpeg.org/ffprobe.html), and requires an integer PTS for every frame. It computes seconds as PTS multiplied by the stream's rational time base, not frame index divided by an advertised frame rate. Signed source timestamps and variable intervals are supported. Missing, duplicate or decreasing PTS, changing decoded dimensions, decoder errors, and absent frames reject the input; no timestamps are guessed or sorted to repair it. The subprocess limit is three minutes; use short clips, as frame metadata is held in memory.
 
-The bundle contains `frames.csv` (decoded index, integer PTS, source seconds, elapsed seconds, and successive intervals), `timing.svg` (intervals in milliseconds), and `manifest.json` (source identifier, file checksum, decoder version/options, geometry, time base, and script checksum). Integer PTS and the rational time base preserve exact timing; decimal CSV values use 30 significant digits. Elapsed time starts at the first decoded frame, which is not necessarily the event or annotation-segment origin. The first delta is blank; a one-frame clip has no interval. The indexer refuses to overwrite an existing output directory and checks that the source checksum remains unchanged during decoding.
+The bundle contains `frames.csv` (decoded index, integer PTS, source seconds, elapsed seconds, and successive intervals), `timing.svg` (intervals in milliseconds), and `manifest.json` (source identifier, file checksum, decoder version/options, geometry, time base, and script checksum). New bundles also record the CSV and SVG checksums under `artifact_sha256`. Integer PTS and the rational time base preserve exact timing; decimal CSV values use 30 significant digits. Elapsed time starts at the first decoded frame, which is not necessarily the event or annotation-segment origin. The first delta is blank; a one-frame clip has no interval. The indexer refuses to overwrite an existing output directory and checks that the source checksum remains unchanged during decoding.
 
 This timing table is not `FrameObservation` CSV: it contains no shell coordinates, event labels, or uncertainty estimates. It neither finds cuts nor detects repeated images, slow playback, camera motion, display rotation, or pixel-aspect corrections. Equal timestamp intervals do not establish unique game states or calibration to the race clock. Keep the source register and manual visual checks; decide segment boundaries and the annotated coordinate system separately. No source frames are exported by this command.
 
@@ -179,6 +179,34 @@ The bundle includes the timing CSV/SVG/manifest, `images/` containing RGB24 PNG 
 Open the gallery from the extracted directory, retaining its `images/` subdirectory. Images preserve decoded dimensions without cropping, resizing, autorotation or pixel-aspect correction, so they may differ from a player's display. RGB conversion is documented and is not a lossless copy of the source's encoded pixel samples. Gallery thumbnails are scaled for display; annotate the full-resolution image in decoded coordinates. This step does not infer a shell centre, release event, game clock, camera calibration, or redistribution rights. Its status remains `extracted_pending_visual_review`. The timing manifest describes the indexer alone; `extraction.json` describes the exported images. Keep real source images local unless their reuse conditions permit publication.
 
 CI's `synthetic-video-frames` artifact demonstrates this workflow using a generated clip with nonzero starting PTS and variable frame intervals. Frames 0, 3 and 9 correspond to source seconds 1, 1.75 and 5.95. Tests compare all three PNGs against the matching raw RGB images from an independent full decode, check timing and checksums, and reject invalid selections and overwrites. The artifact includes the generated source clip, gallery, timing plot, both manifests and reproduction instructions; none is gameplay evidence.
+
+### Verify a saved bundle before annotation
+
+With Python 3.9 or later, verify the local source and a saved timing bundle without decoding it again:
+
+```text
+python scripts/verify-video-bundle.py recording.mkv work/recording-timing --source-id YOUR-SOURCE-ID
+python scripts/verify-video-bundle.py recording.mkv work/recording-frames --source-id YOUR-SOURCE-ID --with-images
+```
+
+Use the source ID expected from the register. Both forms check the source checksum, the stored CSV/SVG checksums, consecutive zero-based indices, increasing integer PTS, frame count/endpoints, and every timestamp's correspondence to the manifest's rational time base. Decimal strings must match the indexer's canonical 30-significant-digit output; this is a check of the generated bundle, not a permissive importer for hand-edited tables. Renaming or relocating the source is allowed when its bytes still match. Older bundles without `artifact_sha256` must be regenerated in a new directory; the historical README snapshots remain examples of their earlier format.
+
+`--with-images` additionally requires `extraction.json`, checks its binding to the timing manifest and source, and verifies all selected PNG checksums, selection order and frame-to-time mappings. Without that flag, images are not checked, even if they are present. Files referenced by the checks must resolve inside the bundle directory. The command reads files only, writes a JSON report to stdout on success, and emits stderr with a nonzero exit status on failure. The report lists the checks, number of frames/images, source and manifest checksums, and verifier-script checksum. It does not update admission status.
+
+```mermaid
+flowchart LR
+  A[Local source video] --> B[Source checksum check]
+  C[Timing manifest and CSV] --> D[Exact PTS and decimal-time correspondence]
+  C --> E[Stored CSV and timing SVG checksums]
+  F[Extraction manifest] --> G[Selected PNG checksums and frame mapping]
+  C --> G
+  B --> H[Stored-file consistency report]
+  D --> H
+  E --> H
+  G --> H
+```
+
+Checksums detect mismatched stored files; they do not prove source authenticity, authorship, or truthful metadata. This command does not re-run the decoder, verify the plot's meaning or the shell's location, establish game-clock calibration, or check gallery HTML and unrelated extra files. Keep the original manifests and code revision, inspect the images, and record calibration separately. CI's synthetic timing and frame artifacts include `verification.json`; regression tests reject changed source/CSV/SVG/PNG bytes, mixed manifests, wrong source IDs, invalid image references and inconsistent rational timestamps.
 
 Store one row per visible observation with `experiment_id`, `source_id`, `segment_id`, `frame_index`, `pts_s`, `elapsed_s`, `shell_x_px`, `shell_y_px`, `uncertainty_px`, `visibility`, `event`, and `note`. `BlueShell.Data` now provides `FrameObservation`, `frameObservationHeader`, and a validated `renderFrameObservation` CSV encoder for this schema, separate from the existing trajectory export. Coordinates use the decoded frame's top-left origin, x to the right and y down. Describe the annotated point, such as the visible shell-body centre, and keep it consistent.
 

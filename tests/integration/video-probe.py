@@ -82,6 +82,15 @@ class VideoProbeTests(unittest.TestCase):
             self.assertEqual(manifest["source_kind"], "synthetic")
             self.assertFalse(manifest["game_time_calibrated"])
             self.assertEqual(manifest["source_sha256"], hashlib.sha256(source.read_bytes()).hexdigest())
+            verified = subprocess.run([sys.executable, str(ROOT / "scripts" / "verify-video-bundle.py"),
+                                       str(source), str(destination), "--source-id", "synthetic-timing-fixture"],
+                                      capture_output=True, text=True, timeout=30)
+            self.assertEqual(verified.returncode, 0, verified.stderr)
+            report = json.loads(verified.stdout)
+            self.assertEqual(report["frame_count"], 10)
+            self.assertEqual(report["images_checked"], 0)
+            if ARTIFACT_DIR:
+                (destination / "verification.json").write_text(verified.stdout, encoding="utf-8")
             with (destination / "frames.csv").open(newline="", encoding="utf-8") as source_csv:
                 rows = list(csv.DictReader(source_csv))
             self.assertEqual(len(rows), 10)
