@@ -89,11 +89,37 @@ readInputFile path = do
     pure input
   pure (either (Left . ("Cannot read CSV input: " ++) . show) Right result)
 
-runSimulation :: GameId -> Int -> Double -> IO ()
-runSimulation game seconds step = do
-  let states = simulate (max 0 (round (fromIntegral seconds / step))) (Seconds step) (gameAcceleration game) initialState
-  putStrLn ("game=" ++ show game ++ ",model=" ++ mechanicsFlightModel (mechanicsFor game))
-  putStrLn ("samples=" ++ show (length states) ++ ",distance_m=" ++ show (trajectoryDistance (last states)))
+runSimulation :: GameId -> Integer -> Double -> IO ()
+runSimulation game seconds step = case simulationSteps seconds step of
+  Left message -> commandError message
+  Right count -> do
+    let finalState = last (simulate count (Seconds step) (gameAcceleration game) initialState)
+        Seconds elapsed = stateTime finalState
+        Position (Metres x) (Metres y) = statePosition finalState
+        Velocity (MetresPerSecond vx) (MetresPerSecond vy) = stateVelocity finalState
+        distance = trajectoryDistance finalState
+    if not (all finite [elapsed, x, y, vx, vy, distance])
+      then commandError "Simulation produced a non-finite result; reduce the duration or step."
+      else do
+        putStrLn ("game=" ++ show game ++ ",model=" ++ mechanicsFlightModel (mechanicsFor game))
+        putStrLn ("samples=" ++ show (count + 1) ++ ",distance_m=" ++ show distance)
+        putStrLn ("requested_time_s=" ++ show seconds ++ ",simulated_time_s=" ++ show elapsed ++ ",step_s=" ++ show step)
+
+-- Preserve the fixed-step nearest-grid convention, but count with unbounded
+-- integers before converting to Int. Rational division avoids overflow for
+-- finite steps too small to represent the duration/step ratio as a Double.
+simulationSteps :: Integer -> Double -> Either String Int
+simulationSteps seconds step
+  | seconds < 0 = Left "Simulation duration must be a nonnegative integer number of seconds."
+  | not (finite step) || step <= 0 = Left "Simulation step must be finite and positive."
+  | count > 1000000 = Left "Simulation exceeds the limit of 1000000 integration steps."
+  | otherwise = Right (fromInteger count)
+  where
+    count = round (toRational seconds / toRational step) :: Integer
+
+finite :: Double -> Bool
+finite value = not (isNaN value || isInfinite value)
+
 parseGame :: String -> Maybe GameId
 parseGame text = case text of
   "MK64" -> Just MK64

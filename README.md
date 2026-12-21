@@ -95,7 +95,22 @@ cabal run -v0 blue-shell -- plot-frames tests/fixtures/frame-observations.csv te
 cabal run -v0 blue-shell -- plot-frames tests/fixtures/frame-observations.csv tests/fixtures/frame-segment.csv tests/fixtures/frame-timing.csv > checked-annotations.svg
 ```
 
-Simulation arguments are positional: `GAME SECONDS STEP`. Game identifiers are `MK64`, `DoubleDash`, `DS`, `Wii`, `7`, `8`, and `World`. Use a nonnegative integer duration and a finite positive step; input validation is currently limited. The five-second example above emits 51 samples (including the initial state) and a final distance of approximately 87.5 metres under constant acceleration of 7 m/s² from rest.
+Simulation arguments are positional: `GAME SECONDS STEP`. Game identifiers are `MK64`, `DoubleDash`, `DS`, `Wii`, `7`, `8`, and `World`. Use a nonnegative integer duration and a finite positive step. The CLI rejects invalid input, more than 1,000,000 integration steps, and non-finite results with stderr and a nonzero exit status, without partial stdout. Duration parsing uses unbounded integers so oversized values cannot wrap into small simulations. The five-second example above emits 51 samples (including the initial state) and a final distance of approximately 87.5 metres under constant acceleration of 7 m/s² from rest.
+
+Simulation retains a fixed-step grid: it rounds the requested duration/step ratio to the nearest integer, with ties to even, rather than adding a shorter final step. The output now reports both `requested_time_s` and `simulated_time_s`; for `simulate MK64 1 0.3`, the actual endpoint is approximately 0.9 seconds. A very coarse step can yield no advance (`1 2` rounds to zero steps); choose a step appropriate to the desired time resolution. Zero duration returns the initial state. These CLI checks do not change the lower-level Haskell integrator or turn nominal trajectories into gameplay measurements.
+
+<details>
+<summary>Time-grid illustration: one second requested with 0.3-second steps</summary>
+
+```mermaid
+flowchart LR
+  A["0 s: initial state"] --> B["0.3 s"] --> C["0.6 s"] --> D["0.9 s: final simulated sample"]
+  D -. "No shorter final step is added" .-> E["1.0 s: requested endpoint only"]
+```
+
+This illustrates sample times, not a spatial trajectory. CI checks the four samples and the nominal MK64 distance of 2.835 metres at 0.9 seconds against the constant-acceleration formula.
+
+</details>
 
 The `-v0` option suppresses Cabal's normal output when redirecting CSV or SVG. `export` and `plot` describe the same five-second nominal MK64 simulation: 51 samples from rest at 0.1-second intervals, with a final x position of 87.5 metres. These two commands do not yet accept scenario arguments. After building, `bash scripts/export-nominal.sh` writes the matching CSV, SVG, and a revision/tool-version manifest to `work/nominal-experiment/`. Each successful Haskell Actions run provides this bundle as the `mk64-nominal-experiment` artifact after checking it against the constant-acceleration formula.
 
