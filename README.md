@@ -111,6 +111,8 @@ For an available local recording, `python scripts/probe-video.py recording.mkv w
 
 The MK64 and Double Dash parameter sets are reduced fitted models. They are useful for deterministic experiments, not claims about proprietary engine constants. Other games are represented in the registry and marked as planned or qualitative. No video-extracted dataset is bundled yet.
 
+Public-footage research now includes an [inspected MK64 contact candidate with a visual event diagram](docs/video_extraction.md#mk64-clock-visible-contact-candidate-mk64-video-02) and a [source record with exploratory HUD readings](data/sources/mk64-video-02.json). The recording shows why running race time, temporary lap results and external timers must be kept separate. These inspection notes are not calibrated measurements and have not changed the nominal model parameters.
+
 The thermodynamic module is an assumption ledger: it computes kinetic energy, convective and radiative heat loss, entropy production, and an energy partition estimate. It is not a measurement of an in-game explosion.
 
 ## Known limitations

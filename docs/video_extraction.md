@@ -1,6 +1,6 @@
 # Video evidence and extraction protocol
 
-Research priority: roadmap item 6, starting with MK64 and Double Dash. Source discovery began on 2026-12-19. No frame measurements or calibrated parameters have been produced from the sources below. This document defines a manual annotation protocol. A Haskell CSV boundary, local-video timestamp indexer, and selected-frame extractor with a review gallery are available; automatic shell tracking and a SQLite experiment store are still planned.
+Research priority: roadmap item 6, starting with MK64 and Double Dash. Source discovery began on 2026-12-19. No accepted decoded-frame coordinate measurements or calibrated parameters have been produced from the sources below; exploratory HUD readings are recorded separately. This document defines a manual annotation protocol. A Haskell CSV boundary, local-video timestamp indexer, and selected-frame extractor with a review gallery are available; automatic shell tracking and a SQLite experiment store are still planned.
 
 ## Source register
 
@@ -8,6 +8,8 @@ Research priority: roadmap item 6, starting with MK64 and Double Dash. Source di
 | --- | --- | --- | --- | --- |
 | MK64-MANUAL-01 | MK64 | [Nintendo instruction booklet](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_8/Manual_Nintendo64_MarioKart64_EN.pdf), printed page 12, PDF page 7 | Official text inspected | Qualitative targeting reference only |
 | MK64-VIDEO-01 | MK64 | [Mario Kart 64 Spiny Shell Experiment](https://www.youtube.com/watch?v=-4-dczS7wrE), KingKool2099 | Four paused player views inspected on 2026-12-20; split-screen held-item setup | Qualitative held-item/contact example; not admitted for flight-speed fitting |
+| MK64-GUIDE-01 | MK64 | [MK64 150cc Skips](https://beckabney.com/mk64/basicskips.html), Beck Abney | Luigi Raceway section inspected on 2026-12-21 | Discovery reference; version/strategy claims are not measurements |
+| MK64-VIDEO-02 | MK64 | [150cc All Cups (Skips) Shortcut Speedrun 27:17](https://www.youtube.com/watch?v=Vo5hpKkGC6s), Beck Abney | Playback and paused HUD/contact views inspected on 2026-12-21 | Candidate for event annotation; not yet calibrated or admitted for flight fitting |
 | MKDD-GUIDE-01 | DoubleDash | [Speedrun.com: How to dodge a Blue Shell](https://www.speedrun.com/mkdd/guides/kcu9o) | Guide text inspected | Discovery index for the two videos below |
 | MKDD-VIDEO-01 | DoubleDash | [How to dodge blue shells](https://www.youtube.com/watch?v=Diq-u6IdtmI), TJazZ1337 | Playback verified and three paused views inspected; edited timing detected | Qualitative evidence; not admitted for speed calibration |
 | MKDD-VIDEO-02 | DoubleDash | [MKDD - Step by Step Blue Shell Dodge Tutorial](https://www.youtube.com/watch?v=7HWp7DB1rKI), Eskimo Joe | Browser playback verified; sampled gameplay hold and controller inset inspected | Qualitative input/attack reference; not admitted for direct timing calibration |
@@ -63,6 +65,40 @@ Admission result: both candidate tutorials are now playable and directly inspect
 Source creators are credited as evidence providers, not repository contributors. Keep links and original annotations in the repository; public availability alone does not establish permission to redistribute complete recordings. Use playable public footage or supplied recordings and record their reuse conditions.
 
 ## Admission and provenance
+
+### MK64 clock-visible contact candidate: MK64-VIDEO-02
+
+Discovered through the Luigi Raceway section of [Beck Abney's skips guide](https://beckabney.com/mk64/basicskips.html). Its link near 0:29 is a navigation hint, not a verified event timestamp. The public video page identifies Beck Abney, publication date 2015-08-05, and a displayed length of 31:50. The title's 27:17 denotes the run claim, not the uploaded video's duration. The title says 150cc and the guide places the strategy under US-version advice; neither identifies a verified cartridge revision or capture platform.
+
+On 2026-12-21, playback after the advertisement and paused samples were inspected, with finer player stepping near a contact candidate. Toad is visible in gameplay on the right; split timers and a controller-input graphic occupy the left. The guide's LR identification, split label and scenery are consistent with Luigi Raceway, but no track-selection screen was inspected. The [source record](../data/sources/mk64-video-02.json) preserves selected observations as HUD text, not `FrameObservation` rows.
+
+| Approximate player label | Visible HUD label/text | Direct observation and consequence |
+| --- | --- | --- |
+| 0:27 | `TIME 00:13.46`, lap 1/3 | Running clock on the approach to the start/finish straight |
+| 0:31 | `LAP 00:16.29`, lap 2/3 | HUD temporarily displays a lap result; do not use it as the running race clock |
+| 0:32 | `TIME 00:18.43`, lap 2/3 | Running race-time display has returned |
+| 0:41 | `TIME 00:27.89` | Spiny-shell icon in the item slot; this is not the body's position |
+| 0:56 | `TIME 00:42.79` | Spiny-shell item icon still visible before the contact setup |
+| 1:01 | `TIME 00:47.29` | Spiny shell body left of the kart; green-shell icon in the slot |
+| 1:01 | `TIME 00:48.06` | Shell-shaped object ahead/right near the verge; no large orange burst visible |
+| 1:01 | `TIME 00:48.09` | Small yellow/orange effect at the kart; possible onset for closer review |
+| 1:01 | `TIME 00:48.13` and `00:48.16` in separate samples | Clear orange impact-like effect and visible spiny shell beside the kart |
+| 1:02 | `TIME 00:48.29` | Kart overturned and airborne alongside the wall |
+
+```mermaid
+flowchart LR
+  A["TIME 00:47.29<br/>Shell body beside kart"] --> B["TIME 00:48.06<br/>No large orange burst"]
+  B --> C["TIME 00:48.13<br/>Orange effect and spiny shell"]
+  C --> D["TIME 00:48.29<br/>Kart airborne by wall"]
+```
+
+This diagram records sampled visual ordering, not a trajectory or a time-scaled plot. The HUD labels `00:48.06` through `00:48.16` provide an exploratory window for reviewing the visible effect. They do not measure an internal collision duration, and their displayed hundredths are not a calibrated error bound. Multiple distinct samples have the same whole-second player label. Player stepping was used for navigation; its command count is not a verified decoded-frame count.
+
+Admission: inspected qualitative evidence and a concrete candidate for event annotation. The exact release, object identity through the item-slot changes, first effect frame, repeated frames, camera motion, source PTS, pixel geometry and race-clock mapping still require review. The visible spiny body and impact-like effect support prioritizing this window; they do not establish that the shell alone caused the wall-crossing jump or reveal an internal targeting rule. No complete source clip or source images were downloaded or redistributed, and no numerical coordinate rows or fitted parameters were added. The full recording and local continuity remain unverified.
+
+### Distinguish the clocks before temporal calibration
+
+Record the HUD mode (`TIME`, `LAP`, results, or unreadable) beside each manually read clock anchor. Exclude temporary lap-result displays from running-clock calibration; a changed number or held lap display does not by itself establish an edit or frozen gameplay. Keep the public player's time, the game's running HUD clock and every external run/split timer in separate fields. A controller-input overlay is not a synchronized input log without independent evidence. Establish frame-to-clock correspondence on a decoded, continuous segment before fitting a rate or converting the exploratory window above into a numerical event bound.
 
 ### MK64 held-item inspection: MK64-VIDEO-01
 
