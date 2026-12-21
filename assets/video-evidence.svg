@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 348" role="img" aria-labelledby="title desc">
+<title id="title">Video evidence register</title>
+<desc id="desc">Stored admission declarations and accepted coordinate-row counts, not a trajectory or independent experimental trials.</desc>
+<rect width="960" height="348" rx="14" fill="#071a36"/>
+<g font-family="sans-serif">
+<text x="28" y="35" fill="#d7f2ff" font-size="23">Video evidence register</text>
+<text x="28" y="61" fill="#d7f2ff" font-size="14">Declared status from source records; exploratory HUD readings are not coordinate rows.</text>
+<text x="28" y="96" fill="#9bdcff" font-size="14">Source</text>
+<text x="255" y="96" fill="#9bdcff" font-size="14">Game</text>
+<text x="425" y="96" fill="#9bdcff" font-size="14">Admission</text>
+<text x="662" y="96" fill="#9bdcff" font-size="14">Accepted rows</text>
+<text x="825" y="96" fill="#9bdcff" font-size="14">Flight fit</text>
+<rect x="18" y="108" width="924" height="39" rx="5" fill="#102c49"/>
+<text x="28" y="133" fill="#d7f2ff" font-size="14">MK64-VIDEO-01</text>
+<text x="255" y="133" fill="#d7f2ff" font-size="14">MK64</text>
+<text x="425" y="133" fill="#ffcf5c" font-size="14">qualitative only</text>
+<text x="662" y="133" fill="#d7f2ff" font-size="14">0</text>
+<text x="825" y="133" fill="#d7f2ff" font-size="14">No</text>
+<rect x="18" y="152" width="924" height="39" rx="5" fill="#102c49"/>
+<text x="28" y="177" fill="#d7f2ff" font-size="14">MK64-VIDEO-02</text>
+<text x="255" y="177" fill="#d7f2ff" font-size="14">MK64</text>
+<text x="425" y="177" fill="#ffcf5c" font-size="14">qualitative only</text>
+<text x="662" y="177" fill="#d7f2ff" font-size="14">0</text>
+<text x="825" y="177" fill="#d7f2ff" font-size="14">No</text>
+<rect x="18" y="196" width="924" height="39" rx="5" fill="#102c49"/>
+<text x="28" y="221" fill="#d7f2ff" font-size="14">MKDD-VIDEO-01</text>
+<text x="255" y="221" fill="#d7f2ff" font-size="14">DoubleDash</text>
+<text x="425" y="221" fill="#ffcf5c" font-size="14">qualitative only</text>
+<text x="662" y="221" fill="#d7f2ff" font-size="14">0</text>
+<text x="825" y="221" fill="#d7f2ff" font-size="14">No</text>
+<rect x="18" y="240" width="924" height="39" rx="5" fill="#102c49"/>
+<text x="28" y="265" fill="#d7f2ff" font-size="14">MKDD-VIDEO-02</text>
+<text x="255" y="265" fill="#d7f2ff" font-size="14">DoubleDash</text>
+<text x="425" y="265" fill="#ffcf5c" font-size="14">qualitative only</text>
+<text x="662" y="265" fill="#d7f2ff" font-size="14">0</text>
+<text x="825" y="265" fill="#d7f2ff" font-size="14">No</text>
+<text x="28" y="315" fill="#d7f2ff" font-size="14">4 video-source records | 0 accepted coordinate rows</text>
+<text x="28" y="335" fill="#d7f2ff" font-size="13">Counts do not establish calibration, source authenticity, or independent sample size.</text>
+</g></svg>

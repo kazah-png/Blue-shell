@@ -16,6 +16,10 @@ Research priority: roadmap item 6, starting with MK64 and Double Dash. Source di
 
 The Nintendo manual describes pursuit of the leading kart and effects on other karts in the shell's path. It does not provide speed, acceleration, physical scale, or a target-lock duration. The community guide identifies footage to investigate; its description is not a measurement. No MK64 video has yet been accepted for quantitative extraction.
 
+Structured video records live in [`data/sources/`](../data/sources/). The Double Dash records were transcribed on 2026-12-21 from the direct-inspection notes below, retaining their original 2026-12-19 inspection dates; this is persistence of existing observations, not a new inspection. `numerical_annotations` counts accepted decoded-frame coordinate rows, excluding exploratory HUD readings and synthetic examples. Manuals and discovery guides remain in the table above and are not counted as inspected video records.
+
+The [source overview SVG](../assets/video-evidence.svg) is generated from these JSON declarations with `python scripts/source-overview.py`. CI runs the same command with `--check` to detect a stale figure and basic field/identifier errors. It summarizes declared admission and flight-fit eligibility; it does not independently approve a dataset or verify provenance. If a record changes, regenerate and commit the figure alongside it. Counts of source records are not counts of independent trials.
+
 ## First visual inspection: MKDD-VIDEO-01
 
 Inspected on 2026-12-19 through the public YouTube player after a pre-roll advertisement. The page identifies TJazZ1337, publication date 2008-01-22, and a displayed content duration of 1:55. Three paused views of the content were inspected directly. The times below are approximate whole-second player labels, not decoded presentation timestamps or exact frame indices. No source frames are redistributed here.
@@ -36,7 +40,7 @@ flowchart LR
   B -. segment boundary required .-> C
 ```
 
-Admission result: accepted as directly inspected qualitative footage; not accepted as a calibrated trajectory or event-duration dataset. Resolution, decoded timestamps, frame rate, game revision, spatial scale, and retiming remain unverified. No `FrameObservation` rows are fabricated from player labels or screenshot coordinates.
+Admission result: accepted as directly inspected qualitative footage; not accepted as a calibrated trajectory or event-duration dataset. Resolution, decoded timestamps, frame rate, game revision, spatial scale, and retiming remain unverified. No `FrameObservation` rows are fabricated from player labels or screenshot coordinates. See the [persistent source record](../data/sources/mkdd-video-01.json).
 
 ## Second visual inspection: MKDD-VIDEO-02
 
@@ -61,6 +65,8 @@ flowchart LR
 The changing inset confirms that playback progressed even while the sampled gameplay image stayed fixed. The two samples do not prove that every intervening frame is identical or locate the hold boundaries. Do not fit speed to their five-second player-time difference, assume the whole tutorial has one slowdown factor, or count duplicate game states as independent observations. A controller demonstration is not a synchronized input log unless its synchronization is established separately.
 
 Admission result: both candidate tutorials are now playable and directly inspected as qualitative evidence. Neither has a calibrated temporal mapping or accepted numerical trajectory annotations. For the next extraction attempt, prioritize an uninterrupted original gameplay clip with readable race time; isolate replays, captions and commentary holds before recording frame observations. Revisit these tutorials for event ordering and visual cues rather than assigning engine timing constants from them.
+
+The [persistent record for MKDD-VIDEO-02](../data/sources/mkdd-video-02.json) preserves the sampled hold/repeat and its limits separately from the other tutorial.
 
 Source creators are credited as evidence providers, not repository contributors. Keep links and original annotations in the repository; public availability alone does not establish permission to redistribute complete recordings. Use playable public footage or supplied recordings and record their reuse conditions.
 

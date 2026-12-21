@@ -130,6 +130,12 @@ The MK64 and Double Dash parameter sets are reduced fitted models. They are usef
 
 Public-footage research now includes an [inspected MK64 contact candidate with a visual event diagram](docs/video_extraction.md#mk64-clock-visible-contact-candidate-mk64-video-02) and a [source record with exploratory HUD readings](data/sources/mk64-video-02.json). The recording shows why running race time, temporary lap results and external timers must be kept separate. These inspection notes are not calibrated measurements and have not changed the nominal model parameters.
 
+<p align="center">
+  <img src="assets/video-evidence.svg" alt="Video evidence register showing declared admission, accepted coordinate rows and flight-fit eligibility for each stored source" width="720">
+</p>
+
+This status figure summarizes the [stored MK64 and Double Dash video records](data/sources/), including the two previously inspected Double Dash tutorials. It excludes synthetic fixtures and exploratory HUD readings from accepted coordinate-row counts. Regenerate it with `python scripts/source-overview.py`; Actions checks that it matches the records. The [inspection protocol](docs/video_extraction.md#source-register) explains admission limits and provenance.
+
 The thermodynamic module is an assumption ledger: it computes kinetic energy, convective and radiative heat loss, entropy production, and an energy partition estimate. It is not a measurement of an in-game explosion.
 
 ## Known limitations
