@@ -75,6 +75,8 @@ Choose a new output directory. The `synthetic-video-timing` Actions artifact als
 
 </details>
 
+For a visual frame-review demonstration, Actions also publishes `synthetic-video-frames`: three extracted PNGs, a local HTML gallery, a variable-interval timing plot, and manifests linking each image to its source frame and timestamp. Download and unpack that artifact, then open `gallery.html`. Reproduce it with `python tests/integration/video-frames.py work/frame-review-demo` (Python 3 and FFmpeg required; choose a fresh directory). This generated clip is not gameplay. See [selected-frame extraction](docs/video_extraction.md#extract-selected-images-for-visual-review) for the local-recording command and coordinate limitations.
+
 ## Quick start
 
 ```text

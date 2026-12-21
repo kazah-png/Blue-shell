@@ -1,6 +1,6 @@
 # Video evidence and extraction protocol
 
-Research priority: roadmap item 6, starting with MK64 and Double Dash. Source discovery began on 2026-12-19. No frame measurements or calibrated parameters have been produced from the sources below. This document defines a manual annotation protocol. A Haskell CSV boundary and a local-video timestamp indexer are available; automatic shell tracking and a SQLite experiment store are still planned.
+Research priority: roadmap item 6, starting with MK64 and Double Dash. Source discovery began on 2026-12-19. No frame measurements or calibrated parameters have been produced from the sources below. This document defines a manual annotation protocol. A Haskell CSV boundary, local-video timestamp indexer, and selected-frame extractor with a review gallery are available; automatic shell tracking and a SQLite experiment store are still planned.
 
 ## Source register
 
@@ -127,6 +127,22 @@ The bundle contains `frames.csv` (decoded index, integer PTS, source seconds, el
 This timing table is not `FrameObservation` CSV: it contains no shell coordinates, event labels, or uncertainty estimates. It neither finds cuts nor detects repeated images, slow playback, camera motion, display rotation, or pixel-aspect corrections. Equal timestamp intervals do not establish unique game states or calibration to the race clock. Keep the source register and manual visual checks; decide segment boundaries and the annotated coordinate system separately. No source frames are exported by this command.
 
 CI generates a two-second, 5-fps synthetic test clip and checks all ten timestamps against the known schedule. Its `synthetic-video-timing` artifact includes the generated test clip, timing CSV/SVG, manifest, and reproduction commands. Tests also cover signed/variable timestamps and invalid input. This synthetic fixture is not evidence about MK64 or Double Dash.
+
+### Extract selected images for visual review
+
+For a local recording you are permitted to process, choose up to 24 strictly increasing, zero-based decoded frame indices:
+
+```text
+python scripts/extract-video-frames.py recording.mkv work/recording-frames --source-id YOUR-SOURCE-ID --frames 0 3 9
+```
+
+The command runs the timing indexer first, then uses FFmpeg's [select and showinfo filters](https://ffmpeg.org/ffmpeg-filters.html#showinfo) to export the chosen images. It preserves source timestamps with `-copyts`, disables automatic rotation, and uses passthrough output timing to avoid frame-rate resampling. Every selected image's decoded PTS and time base must agree with the timing index. Image count, PNG dimensions, and the unchanged source checksum are checked before the bundle is copied into a new destination. Duplicate, descending, negative, and out-of-range indices fail without creating the destination. Decoder failures also prevent publication; a filesystem error during the final copy can leave a partial directory, which must not be treated as an accepted bundle.
+
+The bundle includes the timing CSV/SVG/manifest, `images/` containing RGB24 PNG files, `extraction.json` mapping each filename to its original decoded frame index, integer PTS, source/elapsed seconds and image checksum, and `gallery.html` for local visual review. Image filenames use selection order, **not** source frame index; consult the manifest. The extraction manifest also records tool versions, options, script checksum, and the checksum of the timing manifest. Both decodes have three-minute limits and inspect the whole clip; use short recordings.
+
+Open the gallery from the extracted directory, retaining its `images/` subdirectory. Images preserve decoded dimensions without cropping, resizing, autorotation or pixel-aspect correction, so they may differ from a player's display. RGB conversion is documented and is not a lossless copy of the source's encoded pixel samples. Gallery thumbnails are scaled for display; annotate the full-resolution image in decoded coordinates. This step does not infer a shell centre, release event, game clock, camera calibration, or redistribution rights. Its status remains `extracted_pending_visual_review`. The timing manifest describes the indexer alone; `extraction.json` describes the exported images. Keep real source images local unless their reuse conditions permit publication.
+
+CI's `synthetic-video-frames` artifact demonstrates this workflow using a generated clip with nonzero starting PTS and variable frame intervals. Frames 0, 3 and 9 correspond to source seconds 1, 1.75 and 5.95. Tests compare all three PNGs against the matching raw RGB images from an independent full decode, check timing and checksums, and reject invalid selections and overwrites. The artifact includes the generated source clip, gallery, timing plot, both manifests and reproduction instructions; none is gameplay evidence.
 
 Store one row per visible observation with `experiment_id`, `source_id`, `segment_id`, `frame_index`, `pts_s`, `elapsed_s`, `shell_x_px`, `shell_y_px`, `uncertainty_px`, `visibility`, `event`, and `note`. `BlueShell.Data` now provides `FrameObservation`, `frameObservationHeader`, and a validated `renderFrameObservation` CSV encoder for this schema, separate from the existing trajectory export. Coordinates use the decoded frame's top-left origin, x to the right and y down. Describe the annotated point, such as the visible shell-body centre, and keep it consistent.
 
