@@ -197,14 +197,14 @@ python scripts/verify-video-bundle.py recording.mkv work/recording-frames --sour
 
 Use the source ID expected from the register. Both forms check the source checksum, the stored CSV/SVG checksums, consecutive zero-based indices, increasing integer PTS, frame count/endpoints, and every timestamp's correspondence to the manifest's rational time base. Decimal strings must match the indexer's canonical 30-significant-digit output; this is a check of the generated bundle, not a permissive importer for hand-edited tables. Renaming or relocating the source is allowed when its bytes still match. Older bundles without `artifact_sha256` must be regenerated in a new directory; the historical README snapshots remain examples of their earlier format.
 
-`--with-images` additionally requires `extraction.json`, checks its binding to the timing manifest and source, and verifies all selected PNG checksums, selection order and frame-to-time mappings. Without that flag, images are not checked, even if they are present. Files referenced by the checks must resolve inside the bundle directory. The command reads files only, writes a JSON report to stdout on success, and emits stderr with a nonzero exit status on failure. The report lists the checks, number of frames/images, source and manifest checksums, and verifier-script checksum. It does not update admission status.
+`--with-images` additionally requires `extraction.json`, checks its binding to the timing manifest and source, and verifies all selected PNG checksums, selection order and frame-to-time mappings. It reads each PNG signature and IHDR header and requires its width and height to match the positive integer dimensions in the timing manifest. A resized image is rejected even if its stored checksum has been updated. Without that flag, images are not checked, even if they are present. Files referenced by the checks must resolve inside the bundle directory. The command reads files only, writes a JSON report to stdout on success, and emits stderr with a nonzero exit status on failure. The report lists the checks, number of frames/images, source and manifest checksums, and verifier-script checksum. It does not update admission status.
 
 ```mermaid
 flowchart LR
   A[Local source video] --> B[Source checksum check]
   C[Timing manifest and CSV] --> D[Exact PTS and decimal-time correspondence]
   C --> E[Stored CSV and timing SVG checksums]
-  F[Extraction manifest] --> G[Selected PNG checksums and frame mapping]
+  F[Extraction manifest] --> G[Selected PNG checksums, header geometry and frame mapping]
   C --> G
   B --> H[Stored-file consistency report]
   D --> H
@@ -212,7 +212,7 @@ flowchart LR
   G --> H
 ```
 
-Checksums detect mismatched stored files; they do not prove source authenticity, authorship, or truthful metadata. This command does not re-run the decoder, verify the plot's meaning or the shell's location, establish game-clock calibration, or check gallery HTML and unrelated extra files. Keep the original manifests and code revision, inspect the images, and record calibration separately. CI's synthetic timing and frame artifacts include `verification.json`; regression tests reject changed source/CSV/SVG/PNG bytes, mixed manifests, wrong source IDs, invalid image references and inconsistent rational timestamps.
+Checksums detect mismatched stored files; they do not prove source authenticity, authorship, or truthful metadata. The PNG header check does not validate all chunks, CRCs or pixel data, nor detect an altered image that retains the same dimensions and has an updated checksum. This command does not re-run the decoder, verify the plot's meaning or the shell's location, establish game-clock calibration, or check gallery HTML and unrelated extra files. Keep the original manifests and code revision, inspect the images, and record calibration separately. CI's synthetic timing and frame artifacts include `verification.json`; regression tests reject changed source/CSV/SVG/PNG bytes, mixed manifests, wrong source IDs, invalid image references and inconsistent rational timestamps. They also replace a selected synthetic image with an independently resized PNG (160 x 90 to 80 x 46), update its checksum, and require a geometry-specific rejection; a non-image replacement with an updated checksum must fail the header check.
 
 Store one row per visible observation with `experiment_id`, `source_id`, `segment_id`, `frame_index`, `pts_s`, `elapsed_s`, `shell_x_px`, `shell_y_px`, `uncertainty_px`, `visibility`, `event`, and `note`. `BlueShell.Data` now provides `FrameObservation`, `frameObservationHeader`, and a validated `renderFrameObservation` CSV encoder for this schema, separate from the existing trajectory export. Coordinates use the decoded frame's top-left origin, x to the right and y down. Describe the annotated point, such as the visible shell-body centre, and keep it consistent.
 

@@ -87,6 +87,7 @@ class VideoFrameTests(unittest.TestCase):
             report = json.loads(verified.stdout)
             self.assertEqual(report["frame_count"], 10)
             self.assertEqual(report["images_checked"], 3)
+            self.assertIn("PNG header dimensions against recorded source geometry", report["checks"])
 
             def rejects_bundle(reason=None):
                 failed = subprocess.run(verification_cli, capture_output=True, text=True, timeout=30)
@@ -107,6 +108,24 @@ class VideoFrameTests(unittest.TestCase):
                     path.write_bytes(original)
             extraction_path = destination / "extraction.json"
             original = extraction_path.read_bytes()
+            image_path = destination / selected[0]["file"]
+            original_image = image_path.read_bytes()
+            resized = folder / "resized.png"
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(image_path),
+                            "-vf", "scale=80:46", "-frames:v", "1", "-threads", "1", str(resized)],
+                           capture_output=True, check=True, timeout=30)
+            # Updating a digest must not hide an accidental resize or a non-image replacement.
+            try:
+                for replacement, reason in ((resized.read_bytes(), "PNG dimensions differ"),
+                                            (b"not an image", "PNG signature and IHDR")):
+                    image_path.write_bytes(replacement)
+                    changed = json.loads(original)
+                    changed["frames"][0]["png_sha256"] = frames.probe.sha256_file(image_path)
+                    extraction_path.write_text(json.dumps(changed), encoding="utf-8")
+                    rejects_bundle(reason)
+            finally:
+                image_path.write_bytes(original_image)
+                extraction_path.write_bytes(original)
             try:
                 changed = json.loads(original)
                 changed["frames"][0]["frame_index"] = 1
@@ -121,6 +140,11 @@ class VideoFrameTests(unittest.TestCase):
             timing_path = destination / "manifest.json"
             original = timing_path.read_bytes()
             try:
+                for dimension in (0, -1, True, 160.0, "160"):
+                    changed = json.loads(original)
+                    changed["stream"]["width"] = dimension
+                    timing_path.write_text(json.dumps(changed), encoding="utf-8")
+                    rejects_bundle("Recorded image dimensions must be positive integers")
                 changed = json.loads(original)
                 del changed["artifact_sha256"]
                 timing_path.write_text(json.dumps(changed), encoding="utf-8")

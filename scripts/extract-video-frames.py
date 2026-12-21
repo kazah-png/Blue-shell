@@ -10,7 +10,6 @@ import json
 from pathlib import Path
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import tempfile
@@ -39,14 +38,6 @@ def verify_decoded_pts(log, expected, time_base):
         raise ValueError("Extraction time base differs from the timing index.")
     if [(int(n), int(pts)) for n, pts in samples] != list(enumerate(expected)):
         raise ValueError("Extracted frame timestamps do not match the selected index rows.")
-
-
-def png_dimensions(path):
-    with path.open("rb") as image:
-        header = image.read(24)
-    if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
-        raise ValueError("Decoder output is not a PNG image.")
-    return struct.unpack(">II", header[16:24])
 
 
 def gallery_html(source_id, records, synthetic):
@@ -102,7 +93,7 @@ def run_extraction(source, destination, source_id, indices, ffmpeg="ffmpeg", ffp
         records = []
         for ordinal, row in enumerate(selected):
             image = images / f"{ordinal:06d}.png"
-            if png_dimensions(image) != (timing["stream"]["width"], timing["stream"]["height"]):
+            if probe.png_dimensions(image) != (timing["stream"]["width"], timing["stream"]["height"]):
                 raise ValueError("PNG dimensions differ from the decoded source geometry.")
             records.append({"file": f"images/{ordinal:06d}.png", "frame_index": int(row["frame_index"]),
                             "pts": int(row["pts"]), "pts_s": row["pts_s"], "elapsed_s": row["elapsed_s"],

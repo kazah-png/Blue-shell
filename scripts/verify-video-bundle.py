@@ -72,6 +72,9 @@ def verify_bundle(source, bundle, source_id, with_images=False):
             raise ValueError("Timing row differs from the recorded rational time base at frame " + str(index) + ".")
     images_checked = 0
     if with_images:
+        geometry = (manifest["stream"]["width"], manifest["stream"]["height"])
+        if any(type(size) is not int or size <= 0 for size in geometry):
+            raise ValueError("Recorded image dimensions must be positive integers.")
         extraction = read_manifest(bundle_file(bundle, "extraction.json"))
         check_digest(manifest_path, extraction["timing_manifest_sha256"])
         if any(extraction[key] != manifest[key] for key in ("source_id", "source_sha256", "source_kind")):
@@ -92,7 +95,10 @@ def verify_bundle(source, bundle, source_id, with_images=False):
                 raise ValueError("Extracted filenames must follow the generated selection order.")
             if (record["pts"], record["pts_s"], record["elapsed_s"]) != (ticks[index], rows[index][3], rows[index][4]):
                 raise ValueError("Extracted image timing differs from its source row.")
-            check_digest(bundle_file(bundle, filename), record["png_sha256"])
+            image = bundle_file(bundle, filename)
+            check_digest(image, record["png_sha256"])
+            if probe.png_dimensions(image) != geometry:
+                raise ValueError("PNG dimensions differ from the recorded source geometry: " + filename + ".")
             images_checked += 1
     return {
         "schema_version": 1, "verification": "stored_files_consistent", "source_id": source_id,
@@ -100,8 +106,9 @@ def verify_bundle(source, bundle, source_id, with_images=False):
         "verifier_sha256": probe.sha256_file(Path(__file__)),
         "frame_count": len(rows), "images_checked": images_checked,
         "checks": ["source checksum", "timing CSV and SVG checksums", "rational timestamp correspondence"]
-                  + (["extraction manifest binding", "selected PNG checksums and timing"] if with_images else []),
-        "limits": "No re-decoding, authenticity assessment, visual review, game-time calibration, or verification of gallery HTML and unrelated extra files.",
+                  + (["extraction manifest binding", "selected PNG checksums and timing",
+                      "PNG header dimensions against recorded source geometry"] if with_images else []),
+        "limits": "No re-decoding, full PNG validation, authenticity assessment, visual review, game-time calibration, or verification of gallery HTML and unrelated extra files.",
     }
 
 

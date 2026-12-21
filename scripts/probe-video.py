@@ -10,6 +10,7 @@ from html import escape
 import json
 import math
 from pathlib import Path
+import struct
 import subprocess
 import sys
 
@@ -35,6 +36,19 @@ def decimal_time(value):
     with localcontext() as context:
         context.prec = 30
         return str(Decimal(value.numerator) / Decimal(value.denominator))
+
+
+def png_dimensions(path):
+    """Read PNG signature/IHDR geometry only; this does not validate pixel data."""
+    with path.open("rb") as image:
+        header = image.read(24)
+    if (len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n"
+            or header[8:16] != b"\x00\x00\x00\x0dIHDR"):
+        raise ValueError("Expected a PNG signature and IHDR header.")
+    dimensions = struct.unpack(">II", header[16:24])
+    if min(dimensions) <= 0:
+        raise ValueError("PNG dimensions must be positive.")
+    return dimensions
 
 
 def decode_timing(document):
