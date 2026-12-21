@@ -256,6 +256,8 @@ This is a consistency check against a supplied decimal table, not a check of the
 
 Use decoded presentation timestamps for elapsed time. Only use frame differences divided by frame rate after establishing constant-rate capture without duplicated frames or retiming. Keep source playback time separate from game time. Event labels can include first visible shell, approach, apparent attack transition, impact, dodge, and loss of visibility. Annotate ambiguous events with earliest/latest possible timestamps; do not identify internal target lock from appearance alone.
 
+For two justified event windows on the same clock, `BlueShell.Measure.eventDurationChecked` returns the shortest/longest duration from their endpoints, accepting signed source origins and rejecting overlapping/reversed windows or invalid numeric ranges. See the [synthetic examples and endpoint diagram](event_timing.md). This does not infer a window from selected frames or turn source time into game time; persist the supporting decoded indices, PTS and event definitions separately.
+
 Do not fill occluded positions with invented observations. If interpolation is needed for plotting, label it explicitly and exclude it from the measurement sample count. Re-annotate a subset independently to estimate coordinate and event-time uncertainty.
 
 ## Calibration and fitting

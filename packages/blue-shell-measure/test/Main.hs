@@ -40,6 +40,33 @@ main = do
     , (Interval 1e-300 1e-300, Interval 1e-300 2e-300)
     ]
   assert (relativeScale (mechanicsFor MK64) (mechanicsFor Eight) > 1) "cross-game scale"
+  eventTimingTests
+
+eventTimingTests :: IO ()
+eventTimingTests = do
+  -- Exact binary fractions isolate window arithmetic from decimal rounding.
+  assert (eventDurationChecked (Interval 1 1.125) (Interval 1.5 1.75)
+    == Right (Interval 0.375 0.75)) "uncertain endpoints give shortest and longest possible duration"
+  assert (eventDurationChecked (Interval (-2) (-1.875)) (Interval (-1.5) (-1.25))
+    == Right (Interval 0.375 0.75)) "changing source origin preserves duration with signed timestamps"
+  assert (eventDurationChecked (Interval 1.125 1.125) (Interval 1.5 1.5)
+    == Right (Interval 0.375 0.375)) "exact event times give a point duration"
+  assert (eventDurationChecked (Interval 0 2) (Interval 2 4)
+    == Right (Interval 0 4)) "touching windows permit zero duration"
+  assert (eventDurationChecked (Interval 2 2) (Interval 2 2)
+    == Right (Interval 0 0)) "coincident exact timestamps are valid"
+  mapM_ (\(start, end) -> assert (isLeft (eventDurationChecked start end))
+      "ambiguous or invalid event windows must not produce an accepted duration")
+    [ (Interval 1 2, Interval 1.5 3)
+    , (Interval 3 4, Interval 1 2)
+    , (Interval 2 1, Interval 3 4)
+    , (Interval 0 1, Interval 4 3)
+    , (Interval (0 / 0) 1, Interval 2 3)
+    , (Interval 0 1, Interval 2 (0 / 0))
+    , (Interval (-1 / 0) 0, Interval 1 2)
+    , (Interval 0 1, Interval 2 (1 / 0))
+    , (Interval (-1e308) (-1e308), Interval 1e308 1e308)
+    ]
 
 assert :: Bool -> String -> IO ()
 assert condition message = if condition then pure () else fail message
