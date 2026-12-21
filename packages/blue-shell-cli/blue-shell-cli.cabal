@@ -7,4 +7,5 @@ executable blue-shell
   main-is: Main.hs
   default-language: Haskell2010
   ghc-options: -Wall -Werror
-  build-depends: base >=4.18 && <5, blue-shell-core, blue-shell-data, blue-shell-physics, blue-shell-conjecture, blue-shell-viz
+  build-depends: base >=4.18 && <5, blue-shell-core, blue-shell-data, blue-shell-physics, blue-shell-conjecture, blue-shell-viz, blue-shell-measure
+

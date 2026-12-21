@@ -79,6 +79,8 @@ For a visual frame-review demonstration, Actions also publishes `synthetic-video
 
 For uncertain event timing, the [duration-window example and diagram](docs/event_timing.md) show how `eventDurationChecked` turns two justified windows into a duration range. Its synthetic example spans 0.375 to 0.75 source seconds; no game-time calibration is implied.
 
+Reproduce that example as CSV with `cabal run -v0 blue-shell -- event-duration 1 1.125 1.5 1.75`. Actions publishes the CSV, diagram and reproduction manifest as `synthetic-event-duration`. The command retains the input bounds and rejects invalid windows before writing output.
+
 ## Quick start
 
 ```text

@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker run --rm -e GITHUB_SHA -v "$GITHUB_WORKSPACE:/workspace" -w /workspace haskell:9.6 bash -c "cabal update && cabal build all && cabal test all && bash tests/integration/frame-cli.sh && bash tests/integration/simulation-cli.sh && bash scripts/export-nominal.sh && bash scripts/export-readme-demos.sh"
+      - run: docker run --rm -e GITHUB_SHA -v "$GITHUB_WORKSPACE:/workspace" -w /workspace haskell:9.6 bash -c "cabal update && cabal build all && cabal test all && bash tests/integration/frame-cli.sh && bash tests/integration/simulation-cli.sh && bash tests/integration/event-duration-cli.sh && bash scripts/export-nominal.sh && bash scripts/export-readme-demos.sh"
       - name: Validate paired experiment artifacts
         run: python3 tests/integration/trajectory-artifacts.py work/nominal-experiment
       - uses: actions/upload-artifact@v4
@@ -44,5 +44,10 @@ jobs:
         with:
           name: readme-annotation-demo
           path: work/readme-annotation-demo/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-event-duration
+          path: work/event-duration-demo/
           if-no-files-found: error
 

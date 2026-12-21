@@ -28,6 +28,23 @@ flowchart LR
 
 The diagram explains endpoint arithmetic; its layout is not a time-scaled trajectory. Run `cabal test blue-shell-measure` to reproduce the checks, including signed clock origins, point events, touching windows, invalid ordering, non-finite inputs and overflow. GitHub Actions runs this suite as part of the Haskell and quality workflows.
 
+## Reproduce the CSV from the command line
+
+```text
+cabal run -v0 blue-shell -- event-duration 1 1.125 1.5 1.75 > duration.csv
+```
+
+The four arguments are the earliest/latest start and earliest/latest end in source presentation seconds, in that order. The output retains both input windows alongside the result:
+
+```csv
+start_low_s,start_high_s,end_low_s,end_high_s,duration_low_s,duration_high_s
+1.0,1.125,1.5,1.75,0.375,0.75
+```
+
+The executable validates all inputs before emitting either CSV line. Invalid numeric text, non-finite values, reversed/overlapping windows and numeric overflow produce stderr and a nonzero exit status with no stdout. Signed origins and touching or point windows remain valid. Shell redirection can still create an empty file on failure; check the exit status before accepting an output.
+
+After `cabal build all`, `bash tests/integration/event-duration-cli.sh` checks exact CSV results and rejection behavior. Actions publishes `synthetic-event-duration`, containing the generated CSV, this arithmetic diagram in Markdown, and a manifest with the command, synthetic clock/source declaration, repository revision and compiler/program versions. The diagram needs a Mermaid-capable Markdown viewer; [the repository page](https://github.com/kazah-png/Blue-shell/blob/main/docs/event_timing.md#synthetic-arithmetic-example) provides one. The CSV alone does not carry source identity or evidence: for actual observations, retain the supporting source/segment and event-window records described below.
+
 ## Applying windows to footage
 
 Record an observable event definition, source/segment identity, decoded frame indices and PTS supporting each earliest/latest boundary, why the event lies within that window, and any occlusion or skipped frames. A last-negative/first-positive pair is only a bracket when the event definition and intervening continuity justify it. Two distant player screenshots or the first selected image alone do not automatically bound onset. Leave an unsupported bound unknown; do not pass an invented numeric value to this function.

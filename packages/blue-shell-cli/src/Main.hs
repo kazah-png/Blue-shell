@@ -5,6 +5,7 @@ import BlueShell.Core
 import BlueShell.Data (FrameObservation(..), FrameSegment(..))
 import BlueShell.Data.Csv (parseFrameObservations, parseFrameSegmentManifest, parseFrameTimings)
 import BlueShell.Data.Timing (validateObservationTimings)
+import BlueShell.Measure (Interval(..), eventDurationChecked)
 import BlueShell.Physics
 import BlueShell.Viz
 import Control.Exception (evaluate)
@@ -26,6 +27,10 @@ main = do
       _ -> usageError
     ["export"] -> putStr (trajectoryCsv nominalTrajectory)
     ["plot"] -> putStr (trajectorySvg nominalTrajectory)
+    ["event-duration", startLow, startHigh, endLow, endHigh] ->
+      case traverse readMaybe [startLow, startHigh, endLow, endHigh] of
+        Just [a, b, c, d] -> runEventDuration (Interval a b) (Interval c d)
+        _ -> usageError
     ["plot-frames", path, manifestPath] -> plotFramesWithManifest path manifestPath
     ["plot-frames", path, manifestPath, timingPath] -> plotFramesWithTiming path manifestPath timingPath
     ["plot-frames", path, widthText, heightText, originText] ->
@@ -38,6 +43,17 @@ main = do
 -- Both artifacts describe the same five-second nominal model experiment.
 nominalTrajectory :: [TrajectoryState]
 nominalTrajectory = simulate 50 (Seconds 0.1) (gameAcceleration MK64) initialState
+
+-- Inputs must be justified event windows in the same source clock, in seconds.
+-- Write nothing until the complete calculation has passed validation.
+runEventDuration :: Interval -> Interval -> IO ()
+runEventDuration start end = case eventDurationChecked start end of
+  Left message -> commandError message
+  Right duration -> do
+    putStrLn "start_low_s,start_high_s,end_low_s,end_high_s,duration_low_s,duration_high_s"
+    putStrLn (pair start ++ "," ++ pair end ++ "," ++ pair duration)
+  where
+    pair interval = show (intervalLow interval) ++ "," ++ show (intervalHigh interval)
 
 plotFrames :: FilePath -> Int -> Int -> Double -> IO ()
 plotFrames path width height origin = do
@@ -140,7 +156,7 @@ usage :: IO ()
 usage = putStrLn usageText
 
 usageText :: String
-usageText = "blue-shell {simulate [GAME SECONDS STEP]|validate|conjecture|export|plot|plot-frames CSV MANIFEST [TIMING_CSV]|plot-frames CSV WIDTH HEIGHT ORIGIN_SECONDS|version|help}"
+usageText = "blue-shell {simulate [GAME SECONDS STEP]|validate|conjecture|export|plot|event-duration START_LOW_S START_HIGH_S END_LOW_S END_HIGH_S|plot-frames CSV MANIFEST [TIMING_CSV]|plot-frames CSV WIDTH HEIGHT ORIGIN_SECONDS|version|help}"
 
 usageError :: IO ()
 usageError = commandError usageText
