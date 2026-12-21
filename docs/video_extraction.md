@@ -256,6 +256,8 @@ Do not fill occluded positions with invented observations. If interpolation is n
 
 Screen displacement is not world displacement when the camera moves. Retain pixel coordinates until a documented camera/track mapping is available. Ground-plane mapping does not recover the height of an airborne shell. A character's assumed height is an explicit scale assumption, not a measured metre reference.
 
+When a scalar spatial scale is justified, `BlueShell.Measure.convertDistanceChecked` supports signed displacement ranges and rejects invalid intervals, nonpositive scale, overflow and endpoint underflow to zero. It evaluates all four endpoint products, including negative movement. See the [synthetic examples and arithmetic diagram](calibration_intervals.md); the result is an ordinary floating-point range, not a certified or statistical uncertainty bound.
+
 Start with observable event durations and image-space trajectories. Estimate world speed only after spatial and temporal calibration; propagate both uncertainties. Compare constant-speed, constant-acceleration, and piecewise approach/attack models using residuals and held-out events. Split by original recording/event rather than adjacent frames. Keep MK64 and Double Dash fits separate, and record excluded segments and reasons.
 
 Do not promote the current registry's nominal values to measured or fitted evidence without a dataset and fit report. No video-derived energy or explosive yield is justified by appearance alone.
