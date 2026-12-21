@@ -9,6 +9,7 @@ Research priority: roadmap item 6, starting with MK64 and Double Dash. Source di
 | MK64-MANUAL-01 | MK64 | [Nintendo instruction booklet](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_8/Manual_Nintendo64_MarioKart64_EN.pdf), printed page 12, PDF page 7 | Official text inspected | Qualitative targeting reference only |
 | MK64-VIDEO-01 | MK64 | [Mario Kart 64 Spiny Shell Experiment](https://www.youtube.com/watch?v=-4-dczS7wrE), KingKool2099 | Four paused player views inspected on 2026-12-20; split-screen held-item setup | Qualitative held-item/contact example; not admitted for flight-speed fitting |
 | MK64-GUIDE-01 | MK64 | [MK64 150cc Skips](https://beckabney.com/mk64/basicskips.html), Beck Abney | Luigi Raceway section inspected on 2026-12-21 | Discovery reference; version/strategy claims are not measurements |
+| MKDD-MANUAL-01 | DoubleDash | [Nintendo booklet scan, Australian edition](https://snolli.fr/dwl/gamelist/docs/Mario%20kart%20double%20dash.pdf), third-party mirror | Cover and PDF pages 3 and 9 visually inspected on 2026-12-21 | Documentary targeting/mode reference; no numerical calibration |
 | MK64-VIDEO-02 | MK64 | [150cc All Cups (Skips) Shortcut Speedrun 27:17](https://www.youtube.com/watch?v=Vo5hpKkGC6s), Beck Abney | Playback and paused HUD/contact views inspected on 2026-12-21 | Candidate for event annotation; not yet calibrated or admitted for flight fitting |
 | MKDD-GUIDE-01 | DoubleDash | [Speedrun.com: How to dodge a Blue Shell](https://www.speedrun.com/mkdd/guides/kcu9o) | Guide text inspected | Discovery index for the two videos below |
 | MKDD-VIDEO-01 | DoubleDash | [How to dodge blue shells](https://www.youtube.com/watch?v=Diq-u6IdtmI), TJazZ1337 | Playback verified and three paused views inspected; edited timing detected | Qualitative evidence; not admitted for speed calibration |
@@ -73,6 +74,22 @@ The [persistent record for MKDD-VIDEO-02](../data/sources/mkdd-video-02.json) pr
 Source creators are credited as evidence providers, not repository contributors. Keep links and original annotations in the repository; public availability alone does not establish permission to redistribute complete recordings. Use playable public footage or supplied recordings and record their reuse conditions.
 
 ## Admission and provenance
+
+### Double Dash documentary reference: MKDD-MANUAL-01
+
+The [booklet scan](https://snolli.fr/dwl/gamelist/docs/Mario%20kart%20double%20dash.pdf#page=9) describes leader pursuit, an impact blast affecting nearby karts, and exclusion from Battle mode on printed page 17. Printed page 5 discusses 50/60 Hz display selection. The cover identifies `IM-DOL-GM4P-AUS`; this is a third-party copy of a Nintendo publication, not a Nintendo-hosted download. The [reference record](../data/references/mkdd-manual-01.json) preserves inspected pages and the downloaded file's checksum. No scan pages are redistributed in the repository.
+
+Treat the item description as a qualitative hypothesis to check against footage, not a precise geometric path, collision rule, unavoidable-hit claim, or parameter estimate. A visible blast needs an operational event definition before timing it. Keep documentary references in `data/references/`; they are not additional videos or trials in the overview and SQLite video-source catalog.
+
+```mermaid
+flowchart LR
+  A[Documented edition capabilities] --> B[Record actual source edition and selected display mode]
+  B --> C[Inspect capture conversion and decoded PTS]
+  C --> D[Establish mapping to running game clock]
+  D --> E[Evaluate justified event windows]
+```
+
+This is a provenance decision diagram, not a measurement timeline. Keep display mode, decoded video timestamps and running HUD time as separate metadata. Do not assign a video's display mode from this booklet's regional code, equate a display frequency with encoded frames per second, or infer the game's internal simulation tick rate. Capture conversion, repeated images and editing still need review. The two registered Double Dash videos retain unknown display modes and remain qualitative-only; their current evidence does not establish a source-to-game clock mapping.
 
 ### MK64 clock-visible contact candidate: MK64-VIDEO-02
 

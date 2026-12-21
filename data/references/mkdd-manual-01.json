@@ -1,0 +1,26 @@
+{
+  "reference_id": "MKDD-MANUAL-01",
+  "kind": "instruction_booklet_scan",
+  "game": "DoubleDash",
+  "title": "Mario Kart: Double Dash!! Instruction Booklet",
+  "publisher": "Nintendo",
+  "copyright_year_visible": 2003,
+  "edition_code_visible": "IM-DOL-GM4P-AUS",
+  "edition_basis": "Cover code and Nintendo Australia imprint",
+  "url": "https://snolli.fr/dwl/gamelist/docs/Mario%20kart%20double%20dash.pdf",
+  "host_relationship": "Third-party mirror, not Nintendo hosting; scan bears archive markings",
+  "access_date": "2026-12-21",
+  "inspection_method": "Downloaded PDF; visually inspected rendered PDF pages 1, 3 and 9",
+  "pdf_page_count": 22,
+  "download_sha256": "12a9beab29a566dd8adb6e73c06c47e91425eac289287f630c84d3fe3745301a",
+  "claims": [
+    {"id": "target-effect", "pdf_page": 9, "printed_page": 17, "paraphrase": "Leader-directed shell with an impact explosion that can flip nearby karts."},
+    {"id": "mode", "pdf_page": 9, "printed_page": 17, "paraphrase": "Absent from Battle mode."},
+    {"id": "display", "pdf_page": 3, "printed_page": 5, "paraphrase": "This edition documents selectable 50 Hz and 60 Hz display modes."}
+  ],
+  "admission": "documentary_qualitative_reference",
+  "video_inspection": false,
+  "numerical_game_parameters_extracted": false,
+  "scan_redistributed": false,
+  "limits": "The digest identifies this downloaded copy, not authenticity. These pages supply no calibrated speed, duration or physical blast scale. Edition and selected display mode of the registered videos remain unknown."
+}

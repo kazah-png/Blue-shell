@@ -134,6 +134,8 @@ The MK64 and Double Dash parameter sets are reduced fitted models. They are usef
 
 Public-footage research now includes an [inspected MK64 contact candidate with a visual event diagram](docs/video_extraction.md#mk64-clock-visible-contact-candidate-mk64-video-02) and a [source record with exploratory HUD readings](data/sources/mk64-video-02.json). The recording shows why running race time, temporary lap results and external timers must be kept separate. These inspection notes are not calibrated measurements and have not changed the nominal model parameters.
 
+The [Double Dash booklet reference and provenance diagram](docs/video_extraction.md#double-dash-documentary-reference-mkdd-manual-01) document a separate source of qualitative claims and the checks needed before relating display mode, capture timing and the game clock.
+
 <p align="center">
   <img src="assets/video-evidence.svg" alt="Video evidence register showing declared admission, accepted coordinate rows and flight-fit eligibility for each stored source" width="720">
 </p>
