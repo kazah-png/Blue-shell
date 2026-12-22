@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a new SQLite snapshot and overview from declared video-source records."""
+"""Build or verify a SQLite snapshot of declared video-source records."""
 
 import argparse
 from contextlib import closing
@@ -73,18 +73,60 @@ def build_catalog(directory, destination, revision="unknown"):
     return metadata
 
 
+def verify_catalog(directory):
+    """Check that the files and summary agree, without rewriting the bundle."""
+    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
+        raise ValueError("Unsupported source catalog manifest version.")
+    filenames = ("sources.sqlite", "overview.svg")
+    checksums = manifest.get("artifact_sha256")
+    if not isinstance(checksums, dict) or set(checksums) != set(filenames):
+        raise ValueError("Manifest must name exactly the SQLite database and SVG artifacts.")
+    for name in filenames:
+        if digest(directory / name) != checksums[name]:
+            raise ValueError(f"Artifact checksum mismatch: {name}.")
+    database = (directory / "sources.sqlite").resolve()
+    for suffix in ("-wal", "-shm", "-journal"):
+        if database.with_name(database.name + suffix).exists():
+            raise ValueError("SQLite snapshot must not include a live journal or WAL sidecar.")
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro&immutable=1", uri=True)) as connection:
+        connection.execute("PRAGMA trusted_schema = OFF")
+        if connection.execute("PRAGMA user_version").fetchone() != (1,):
+            raise ValueError("Unsupported SQLite catalog schema version.")
+        if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+            raise ValueError("SQLite integrity check failed.")
+        metadata = {key: json.loads(value)
+                    for key, value in connection.execute("SELECT key, value_json FROM metadata")}
+        if metadata != {key: value for key, value in manifest.items() if key != "artifact_sha256"}:
+            raise ValueError("Manifest and SQLite metadata disagree.")
+        counts = connection.execute(
+            "SELECT count(*), coalesce(sum(numerical_annotations), 0) FROM sources"
+        ).fetchone()
+        if counts != (manifest["source_count"], manifest["accepted_coordinate_rows"]):
+            raise ValueError("Stored source counts do not match the catalog summary.")
+        for source_id, encoded, checksum in connection.execute(
+            "SELECT source_id, record_json, record_sha256 FROM sources ORDER BY source_id"
+        ):
+            if hashlib.sha256(encoded.encode("utf-8")).hexdigest() != checksum:
+                raise ValueError(f"Stored record checksum mismatch: {source_id}.")
+    return manifest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path, help="New directory for the database, overview and manifest.")
+    parser.add_argument("output", type=Path, help="Directory for the database, overview and manifest.")
+    parser.add_argument("--verify", action="store_true", help="Check an existing bundle without changing it.")
     parser.add_argument("--sources", type=Path, default=ROOT / "data" / "sources")
     parser.add_argument("--revision", default="unknown", help="Repository revision for the supplied records, if known.")
     args = parser.parse_args()
     try:
-        result = build_catalog(args.sources, args.output, args.revision)
+        result = (verify_catalog(args.output) if args.verify
+                  else build_catalog(args.sources, args.output, args.revision))
     except (OSError, ValueError, TypeError, KeyError, OverflowError, sqlite3.Error) as error:
         print("Source catalog failed: " + str(error), file=sys.stderr)
         return 1
-    print(f"Stored {result['source_count']} source records; {result['accepted_coordinate_rows']} declared coordinate rows.")
+    action = "Verified" if args.verify else "Stored"
+    print(f"{action} {result['source_count']} source records; {result['accepted_coordinate_rows']} declared coordinate rows.")
     return 0
 
 

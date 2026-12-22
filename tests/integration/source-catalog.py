@@ -45,6 +45,36 @@ class SourceCatalogTests(unittest.TestCase):
             self.assertEqual(repeated.stdout, "")
             self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, before)
 
+    def test_verify_detects_an_incomplete_or_mixed_bundle_without_rewriting(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "catalog with spaces"
+            report = catalog.build_catalog(ROOT / "data" / "sources", output, "test-revision")
+            command = [sys.executable, str(SCRIPT), str(output), "--verify"]
+            before = {path.name: path.read_bytes() for path in output.iterdir()}
+            verified = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(verified.returncode, 0, verified.stderr)
+            self.assertIn(f"Verified {report['source_count']} source records", verified.stdout)
+            self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, before)
+
+            with (output / "overview.svg").open("ab") as figure:
+                figure.write(b"\n")
+            failed = subprocess.run(command, capture_output=True, text=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("Artifact checksum mismatch: overview.svg", failed.stderr)
+            (output / "overview.svg").write_bytes(before["overview.svg"])
+
+            report["repository_revision"] = "different-revision"
+            (output / "manifest.json").write_text(json.dumps(report), encoding="utf-8")
+            failed = subprocess.run(command, capture_output=True, text=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("Manifest and SQLite metadata disagree", failed.stderr)
+            (output / "manifest.json").write_bytes(before["manifest.json"])
+
+            (output / "sources.sqlite").unlink()
+            missing = subprocess.run(command, capture_output=True, text=True)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertFalse((output / "sources.sqlite").exists())
+
     def test_invalid_records_never_publish(self):
         original = catalog.overview.load_sources(ROOT / "data" / "sources")[0]
         cases = [[], [None], [original, original],

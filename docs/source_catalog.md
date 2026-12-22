@@ -38,6 +38,19 @@ Canonical JSON uses sorted keys, compact separators and unescaped Unicode. Its d
 
 The `metadata` table holds `key` and JSON-encoded `value_json`: schema version, declared repository revision, Python/SQLite versions, generator-script checksums, source count, total declared coordinate rows and scope. The external manifest repeats these values and adds SHA-256 checksums of the finalized database and SVG. These checksums identify artifacts, not authenticity. A revision supplied manually is a declaration; the script does not check it against Git or prove the input directory matches that revision. Reproducibility means equivalent stored records and figures; byte-identical SQLite files across SQLite versions are not promised.
 
+## Verify an exported bundle
+
+```text
+python scripts/source-catalog.py work/source-catalog --verify
+```
+
+This checks the database and SVG against the manifest, verifies SQLite
+integrity, and reconciles the stored metadata, counts and record checksums.
+It returns a nonzero exit status for an incomplete or inconsistent bundle
+and never regenerates files. Use it after copying or downloading a snapshot.
+The check establishes internal consistency, not source authenticity or the
+accuracy of the recorded declarations.
+
 ## Read-only query
 
 From the repository root, this command reads the default example output without creating or changing a database:
