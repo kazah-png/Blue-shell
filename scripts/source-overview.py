@@ -12,22 +12,29 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "assets" / "video-evidence.svg"
 
 
+TEXT_FIELDS = ("source_id", "game", "admission", "inspection_date", "url", "creator")
+
+
+def validate_record(record, label):
+    if not isinstance(record, dict):
+        raise ValueError(f"{label}: expected a source record object")
+    for field in TEXT_FIELDS:
+        if not isinstance(record.get(field), str) or not record[field].strip():
+            raise ValueError(f"{label}: missing text field {field}")
+    count = record.get("numerical_annotations")
+    if type(count) is not int or count < 0 or type(record.get("flight_fit_eligible")) is not bool:
+        raise ValueError(f"{label}: invalid annotation count or fit declaration")
+
+
 def load_sources(directory=None):
     sources = []
     seen = set()
     for path in sorted((directory or ROOT / "data" / "sources").glob("*.json")):
         record = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(record, dict):
-            raise ValueError(f"{path.name}: expected a source record object")
-        for field in ("source_id", "game", "admission", "inspection_date", "url", "creator"):
-            if not isinstance(record.get(field), str) or not record[field].strip():
-                raise ValueError(f"{path.name}: missing text field {field}")
+        validate_record(record, path.name)
         if record["source_id"] in seen:
             raise ValueError("Duplicate source identifier: " + record["source_id"])
         seen.add(record["source_id"])
-        count = record.get("numerical_annotations")
-        if type(count) is not int or count < 0 or type(record.get("flight_fit_eligible")) is not bool:
-            raise ValueError(f"{path.name}: invalid annotation count or fit declaration")
         sources.append(record)
     if not sources:
         raise ValueError("No source records were found.")

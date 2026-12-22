@@ -75,6 +75,77 @@ class SourceCatalogTests(unittest.TestCase):
             self.assertNotEqual(missing.returncode, 0)
             self.assertFalse((output / "sources.sqlite").exists())
 
+    def test_reconciles_every_summary_column_with_the_stored_record(self):
+        # A re-created bundle can have fresh artifact hashes and still
+        # disagree with its own complete records. No source claim is changed.
+        fields = {"source_id": "different-id", "game": "different game",
+                  "admission": "different status", "inspection_date": "different date",
+                  "url": "different URL", "creator": "different creator",
+                  "numerical_annotations": 1, "flight_fit_eligible": 1}
+        record = {"source_id": "fixture", "game": "synthetic game",
+                  "admission": "qualitative_only", "inspection_date": "2026-01-01",
+                  "url": "https://example.invalid/video", "creator": "fixture",
+                  "numerical_annotations": 0, "flight_fit_eligible": False}
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = Path(temporary) / "records"
+            sources.mkdir()
+            (sources / "record.json").write_text(json.dumps(record), encoding="utf-8")
+            for field, value in fields.items():
+                with self.subTest(field=field):
+                    output = Path(temporary) / field
+                    report = catalog.build_catalog(sources, output)
+                    with closing(catalog.sqlite3.connect(output / "sources.sqlite")) as db, db:
+                        db.execute(f"UPDATE sources SET {field} = ?", (value,))
+                        if field == "numerical_annotations":
+                            # Keep aggregates and external metadata consistent;
+                            # the per-record comparison must still reject it.
+                            report["accepted_coordinate_rows"] = value
+                            db.execute("UPDATE metadata SET value_json = ? WHERE key = 'accepted_coordinate_rows'",
+                                       (json.dumps(value),))
+                    report["artifact_sha256"]["sources.sqlite"] = catalog.digest(output / "sources.sqlite")
+                    (output / "manifest.json").write_text(json.dumps(report), encoding="utf-8")
+                    before = {path.name: path.read_bytes() for path in output.iterdir()}
+                    failed = subprocess.run([sys.executable, str(SCRIPT), str(output), "--verify"],
+                                            capture_output=True, text=True)
+                    self.assertNotEqual(failed.returncode, 0)
+                    self.assertIn("Stored record summary mismatch", failed.stderr)
+                    self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, before)
+
+    def test_rejects_invalid_or_noncanonical_record_even_with_matching_digests(self):
+        original = {"source_id": "fixture", "game": "synthetic game",
+                    "admission": "qualitative_only", "inspection_date": "2026-01-01",
+                    "url": "https://example.invalid/video", "creator": "fixture",
+                    "numerical_annotations": 0, "flight_fit_eligible": False}
+        def encode(record):
+            return json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        cases = {
+            "invalid-json": "{",
+            "not-object": "[]",
+            "missing-field": encode({k: v for k, v in original.items() if k != "creator"}),
+            "invalid-count-type": encode(dict(original, numerical_annotations=False)),
+            "invalid-flag-type": encode(dict(original, flight_fit_eligible=0)),
+            "nonfinite": encode(dict(original, note=float("nan"))),
+            "duplicate-field": '{"source_id":"duplicate",' + encode(original)[1:],
+            "noncanonical": json.dumps(original, indent=2),
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = Path(temporary) / "records"
+            sources.mkdir()
+            (sources / "record.json").write_text(json.dumps(original), encoding="utf-8")
+            for label, encoded in cases.items():
+                with self.subTest(label=label):
+                    output = Path(temporary) / label
+                    report = catalog.build_catalog(sources, output)
+                    with closing(catalog.sqlite3.connect(output / "sources.sqlite")) as db, db:
+                        db.execute("UPDATE sources SET record_json = ?, record_sha256 = ?",
+                                   (encoded, hashlib.sha256(encoded.encode("utf-8")).hexdigest()))
+                    report["artifact_sha256"]["sources.sqlite"] = catalog.digest(output / "sources.sqlite")
+                    (output / "manifest.json").write_text(json.dumps(report), encoding="utf-8")
+                    failed = subprocess.run([sys.executable, str(SCRIPT), str(output), "--verify"],
+                                            capture_output=True, text=True)
+                    self.assertNotEqual(failed.returncode, 0)
+                    self.assertIn("Source catalog failed:", failed.stderr)
+
     def test_invalid_records_never_publish(self):
         original = catalog.overview.load_sources(ROOT / "data" / "sources")[0]
         cases = [[], [None], [original, original],

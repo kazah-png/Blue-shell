@@ -23,6 +23,16 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def canonical_record(record):
+    return json.dumps(record, sort_keys=True, ensure_ascii=False,
+                      separators=(",", ":"), allow_nan=False)
+
+
+def record_summary(record):
+    return (*[record[field] for field in overview.TEXT_FIELDS],
+            record["numerical_annotations"], int(record["flight_fit_eligible"]))
+
+
 def build_catalog(directory, destination, revision="unknown"):
     if destination.exists():
         raise ValueError("Output directory already exists; choose a fresh directory.")
@@ -53,13 +63,10 @@ def build_catalog(directory, destination, revision="unknown"):
                     record_json TEXT NOT NULL, record_sha256 TEXT NOT NULL
                 )""")
                 for record in records:
-                    encoded = json.dumps(record, sort_keys=True, ensure_ascii=False,
-                                         separators=(",", ":"), allow_nan=False)
+                    encoded = canonical_record(record)
                     connection.execute("INSERT INTO sources VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                                       (record["source_id"], record["game"], record["admission"],
-                                        record["inspection_date"], record["url"], record["creator"],
-                                        record["numerical_annotations"], int(record["flight_fit_eligible"]),
-                                        encoded, hashlib.sha256(encoded.encode("utf-8")).hexdigest()))
+                                       (*record_summary(record), encoded,
+                                        hashlib.sha256(encoded.encode("utf-8")).hexdigest()))
                 connection.executemany("INSERT INTO metadata VALUES (?, ?)",
                                        [(key, json.dumps(value)) for key, value in metadata.items()])
             if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
@@ -104,11 +111,20 @@ def verify_catalog(directory):
         ).fetchone()
         if counts != (manifest["source_count"], manifest["accepted_coordinate_rows"]):
             raise ValueError("Stored source counts do not match the catalog summary.")
-        for source_id, encoded, checksum in connection.execute(
-            "SELECT source_id, record_json, record_sha256 FROM sources ORDER BY source_id"
+        for *summary, encoded, checksum in connection.execute(
+            "SELECT source_id, game, admission, inspection_date, url, creator, "
+            "numerical_annotations, flight_fit_eligible, record_json, record_sha256 "
+            "FROM sources ORDER BY source_id"
         ):
-            if hashlib.sha256(encoded.encode("utf-8")).hexdigest() != checksum:
+            source_id = summary[0]
+            if not isinstance(encoded, str) or hashlib.sha256(encoded.encode("utf-8")).hexdigest() != checksum:
                 raise ValueError(f"Stored record checksum mismatch: {source_id}.")
+            record = json.loads(encoded)
+            overview.validate_record(record, source_id)
+            if canonical_record(record) != encoded:
+                raise ValueError(f"Stored record is not canonical JSON: {source_id}.")
+            if tuple(summary) != record_summary(record):
+                raise ValueError(f"Stored record summary mismatch: {source_id}.")
     return manifest
 
 

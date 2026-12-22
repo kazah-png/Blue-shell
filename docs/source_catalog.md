@@ -46,6 +46,12 @@ python scripts/source-catalog.py work/source-catalog --verify
 
 This checks the database and SVG against the manifest, verifies SQLite
 integrity, and reconciles the stored metadata, counts and record checksums.
+Each retained JSON record must also satisfy the exporter's required-field
+checks and match its canonical serialized representation. All eight
+queryable summary columns must agree with the corresponding JSON fields,
+including the exact source identifier, annotation count and boolean
+declaration. Recomputed artifact and record digests alone cannot make
+an inconsistent snapshot pass.
 It returns a nonzero exit status for an incomplete or inconsistent bundle
 and never regenerates files. Use it after copying or downloading a snapshot.
 The check establishes internal consistency, not source authenticity or the
@@ -63,4 +69,7 @@ Use `SELECT record_json FROM sources WHERE source_id = ?` with a bound parameter
 
 ## Validation and failure behavior
 
-`python tests/integration/source-catalog.py` tests full JSON round trips, stored digests, the matching graph, query totals, metadata and refusal to overwrite an existing bundle. Invalid or duplicate records fail before the destination is created. The database is built transactionally in a temporary directory, closed and checked with SQLite's integrity check before publication. A filesystem failure during the final directory copy can leave a partial output; the command then fails, and that directory must not be treated as a completed catalog. Preserve an existing bundle and use a new destination when retrying.
+`python tests/integration/source-catalog.py` tests full JSON round trips, stored digests, the matching graph, query totals, metadata and refusal to overwrite an existing bundle. The verification tests also cover eight mismatched summary columns and
+invalid, noncanonical or malformed JSON with recomputed digests; checks
+leave the input bundle unchanged. Invalid or duplicate records fail before
+the destination is created. The database is built transactionally in a temporary directory, closed and checked with SQLite's integrity check before publication. A filesystem failure during the final directory copy can leave a partial output; the command then fails, and that directory must not be treated as a completed catalog. Preserve an existing bundle and use a new destination when retrying.
