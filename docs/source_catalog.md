@@ -50,8 +50,15 @@ Each retained JSON record must also satisfy the exporter's required-field
 checks and match its canonical serialized representation. All eight
 queryable summary columns must agree with the corresponding JSON fields,
 including the exact source identifier, annotation count and boolean
-declaration. Recomputed artifact and record digests alone cannot make
-an inconsistent snapshot pass.
+declaration. The verifier also renders the complete validated database
+records in their original export order (ascending rowid in the
+version-1 table) and compares the resulting UTF-8 bytes with the
+exported overview. This does not need the original source directory
+and does not rewrite the SVG. Use a verifier with a matching overview
+renderer revision for bundles created before future format changes;
+the manifest records that generator's digest.
+Recomputed artifact and record digests alone cannot make an
+inconsistent snapshot pass.
 It returns a nonzero exit status for an incomplete or inconsistent bundle
 and never regenerates files. Use it after copying or downloading a snapshot.
 The check establishes internal consistency, not source authenticity or the
@@ -70,6 +77,10 @@ Use `SELECT record_json FROM sources WHERE source_id = ?` with a bound parameter
 ## Validation and failure behavior
 
 `python tests/integration/source-catalog.py` tests full JSON round trips, stored digests, the matching graph, query totals, metadata and refusal to overwrite an existing bundle. The verification tests also cover eight mismatched summary columns and
-invalid, noncanonical or malformed JSON with recomputed digests; checks
-leave the input bundle unchanged. Invalid or duplicate records fail before
+invalid, noncanonical or malformed JSON with recomputed digests.
+Eight substituted SVGs with matching artifact digests cover incorrect
+labels, totals, status, order, missing/extra records and unrelated
+content. A valid snapshot with source IDs ordered differently from
+filenames, escaped Unicode text and unavailable original records still
+verifies. Checks leave the input bundle unchanged. Invalid or duplicate records fail before
 the destination is created. The database is built transactionally in a temporary directory, closed and checked with SQLite's integrity check before publication. A filesystem failure during the final directory copy can leave a partial output; the command then fails, and that directory must not be treated as a completed catalog. Preserve an existing bundle and use a new destination when retrying.

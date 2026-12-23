@@ -146,6 +146,60 @@ class SourceCatalogTests(unittest.TestCase):
                     self.assertNotEqual(failed.returncode, 0)
                     self.assertIn("Source catalog failed:", failed.stderr)
 
+    def test_reconciles_the_figure_with_export_order_and_records(self):
+        # Filename order deliberately differs from source ID order. The
+        # records and counts here are synthetic, not new source inspections.
+        original = {"source_id": "z-first", "game": "Café & <kart>",
+                    "admission": "qualitative_only", "inspection_date": "2026-01-01",
+                    "url": "https://example.invalid/video", "creator": "fixture",
+                    "numerical_annotations": 0, "flight_fit_eligible": False}
+        second = dict(original, source_id="a-second", game="Another synthetic game",
+                      numerical_annotations=3)
+        records = [original, second]
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = Path(temporary) / "records"
+            sources.mkdir()
+            for filename, record in zip(("a.json", "b.json"), records):
+                (sources / filename).write_text(json.dumps(record), encoding="utf-8")
+            output = Path(temporary) / "catalog"
+            report = catalog.build_catalog(sources, output)
+            svg = (output / "overview.svg").read_bytes()
+            self.assertEqual(svg, catalog.overview.render(records).encode("utf-8"))
+            self.assertIn("Café &amp; &lt;kart&gt;".encode("utf-8"), svg)
+            self.assertLess(svg.index(b"z-first"), svg.index(b"a-second"))
+            sources.rename(Path(temporary) / "unavailable-originals")
+            command = [sys.executable, str(SCRIPT), str(output), "--verify"]
+            verified = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(verified.returncode, 0, verified.stderr)
+
+            # Each substitute has a fresh manifest hash and is valid XML.
+            # None is the canonical projection of the retained database.
+            alternatives = {
+                "changed-label": svg.replace(b"z-first", b"unrelated-id"),
+                "changed-count": svg.replace(b"3 accepted coordinate rows", b"4 accepted coordinate rows"),
+                "changed-status": svg.replace(b"qualitative only", b"unrelated status"),
+                "wrong-order": catalog.overview.render(list(reversed(records))).encode("utf-8"),
+                "missing-row": catalog.overview.render(records[:1]).encode("utf-8"),
+                "extra-row": catalog.overview.render(records + [dict(second, source_id="extra")]).encode("utf-8"),
+                "unrelated-svg": b'<svg xmlns="http://www.w3.org/2000/svg"><title>Other figure</title></svg>',
+                "extra-content": svg.replace(b"</g></svg>", b"<text>Unrecorded claim</text></g></svg>"),
+            }
+            for label, altered in alternatives.items():
+                with self.subTest(case=label):
+                    self.assertNotEqual(altered, svg)
+                    (output / "overview.svg").write_bytes(altered)
+                    report["artifact_sha256"]["overview.svg"] = catalog.digest(output / "overview.svg")
+                    (output / "manifest.json").write_text(json.dumps(report), encoding="utf-8")
+                    before = {path.name: path.read_bytes() for path in output.iterdir()}
+                    failed = subprocess.run(command, capture_output=True, text=True)
+                    self.assertNotEqual(failed.returncode, 0)
+                    self.assertIn("Stored overview does not match the catalog records", failed.stderr)
+                    self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, before)
+            (output / "overview.svg").write_bytes(svg)
+            report["artifact_sha256"]["overview.svg"] = hashlib.sha256(svg).hexdigest()
+            (output / "manifest.json").write_text(json.dumps(report), encoding="utf-8")
+            self.assertEqual(catalog.verify_catalog(output), report)
+
     def test_invalid_records_never_publish(self):
         original = catalog.overview.load_sources(ROOT / "data" / "sources")[0]
         cases = [[], [None], [original, original],

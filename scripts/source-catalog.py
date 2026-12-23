@@ -89,9 +89,11 @@ def verify_catalog(directory):
     checksums = manifest.get("artifact_sha256")
     if not isinstance(checksums, dict) or set(checksums) != set(filenames):
         raise ValueError("Manifest must name exactly the SQLite database and SVG artifacts.")
-    for name in filenames:
-        if digest(directory / name) != checksums[name]:
-            raise ValueError(f"Artifact checksum mismatch: {name}.")
+    figure = (directory / "overview.svg").read_bytes()
+    if hashlib.sha256(figure).hexdigest() != checksums["overview.svg"]:
+        raise ValueError("Artifact checksum mismatch: overview.svg.")
+    if digest(directory / "sources.sqlite") != checksums["sources.sqlite"]:
+        raise ValueError("Artifact checksum mismatch: sources.sqlite.")
     database = (directory / "sources.sqlite").resolve()
     for suffix in ("-wal", "-shm", "-journal"):
         if database.with_name(database.name + suffix).exists():
@@ -111,10 +113,14 @@ def verify_catalog(directory):
         ).fetchone()
         if counts != (manifest["source_count"], manifest["accepted_coordinate_rows"]):
             raise ValueError("Stored source counts do not match the catalog summary.")
+        # The exporter inserts records in source filename order. Rowid
+        # records that order in the version-1 table, even when source_id
+        # sorts differently. Do not fetch the original JSON files again.
+        records = []
         for *summary, encoded, checksum in connection.execute(
             "SELECT source_id, game, admission, inspection_date, url, creator, "
             "numerical_annotations, flight_fit_eligible, record_json, record_sha256 "
-            "FROM sources ORDER BY source_id"
+            "FROM sources ORDER BY rowid"
         ):
             source_id = summary[0]
             if not isinstance(encoded, str) or hashlib.sha256(encoded.encode("utf-8")).hexdigest() != checksum:
@@ -125,6 +131,9 @@ def verify_catalog(directory):
                 raise ValueError(f"Stored record is not canonical JSON: {source_id}.")
             if tuple(summary) != record_summary(record):
                 raise ValueError(f"Stored record summary mismatch: {source_id}.")
+            records.append(record)
+        if overview.render(records).encode("utf-8") != figure:
+            raise ValueError("Stored overview does not match the catalog records.")
     return manifest
 
 
