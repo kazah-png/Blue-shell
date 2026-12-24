@@ -200,6 +200,113 @@ class SourceCatalogTests(unittest.TestCase):
             (output / "manifest.json").write_text(json.dumps(report), encoding="utf-8")
             self.assertEqual(catalog.verify_catalog(output), report)
 
+    def test_rejects_malformed_metadata_even_when_manifest_and_db_agree(self):
+        cases = [
+            ("schema_version", True), ("schema_version", 1.0),
+            ("source_count", 1.0), ("accepted_coordinate_rows", False),
+            ("accepted_coordinate_rows", 0.0),
+            ("repository_revision", None), ("python_version", []),
+            ("sqlite_version", ""), ("generator_sha256", "not-a-digest"),
+            ("overview_generator_sha256", "A"*64), ("scope", "unrecorded scope"),
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = self.metadata_fixture(Path(temporary))
+            for index, (key, value) in enumerate(cases):
+                with self.subTest(key=key, value=value):
+                    output = Path(temporary) / str(index)
+                    report = catalog.build_catalog(sources, output)
+                    report[key] = value
+                    with closing(catalog.sqlite3.connect(output / "sources.sqlite")) as db, db:
+                        db.execute("UPDATE metadata SET value_json = ? WHERE key = ?",
+                                   (json.dumps(value), key))
+                    report["artifact_sha256"]["sources.sqlite"] = catalog.digest(output / "sources.sqlite")
+                    (output / "manifest.json").write_text(json.dumps(report), encoding="utf-8")
+                    self.assert_failed_verification(output)
+
+            for label, key in (("missing", "generator_sha256"), ("extra", "extra_metadata")):
+                with self.subTest(label=label):
+                    output = Path(temporary) / label
+                    report = catalog.build_catalog(sources, output)
+                    with closing(catalog.sqlite3.connect(output / "sources.sqlite")) as db, db:
+                        if label == "missing":
+                            del report[key]
+                            db.execute("DELETE FROM metadata WHERE key = ?", (key,))
+                        else:
+                            report[key] = "unexpected"
+                            db.execute("INSERT INTO metadata VALUES (?, ?)", (key, json.dumps(report[key])))
+                    report["artifact_sha256"]["sources.sqlite"] = catalog.digest(output / "sources.sqlite")
+                    (output / "manifest.json").write_text(json.dumps(report), encoding="utf-8")
+                    self.assert_failed_verification(output)
+
+    def test_rejects_duplicate_manifest_members_and_database_metadata_keys(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = self.metadata_fixture(Path(temporary))
+            output = Path(temporary) / "catalog"
+            report = catalog.build_catalog(sources, output)
+            path = output / "manifest.json"
+            original = path.read_text(encoding="utf-8")
+            duplicates = [
+                original.replace('"schema_version": 1', '"schema_version": 2, "schema_version": 1'),
+                original.replace('"overview.svg":', '"overview.svg": "wrong", "overview.svg":'),
+            ]
+            for altered in duplicates:
+                with self.subTest(manifest=altered[:80]):
+                    self.assertNotEqual(altered, original)
+                    path.write_text(altered, encoding="utf-8")
+                    self.assert_failed_verification(output)
+            path.write_text(original, encoding="utf-8")
+            with closing(catalog.sqlite3.connect(output / "sources.sqlite")) as db, db:
+                db.execute("ALTER TABLE metadata RENAME TO old_metadata")
+                db.execute("CREATE TABLE metadata (key TEXT, value_json TEXT)")
+                db.execute("INSERT INTO metadata SELECT * FROM old_metadata")
+                db.execute("INSERT INTO metadata SELECT * FROM old_metadata WHERE key = 'schema_version'")
+                db.execute("DROP TABLE old_metadata")
+            report["artifact_sha256"]["sources.sqlite"] = catalog.digest(output / "sources.sqlite")
+            path.write_text(json.dumps(report), encoding="utf-8")
+            self.assert_failed_verification(output)
+
+    def test_rejects_type_mismatch_between_otherwise_equal_metadata(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = self.metadata_fixture(Path(temporary))
+            output = Path(temporary) / "catalog"
+            report = catalog.build_catalog(sources, output)
+            # Python equality treats False and 0 as equal. Both interfaces
+            # must independently validate their schema rather than rely on ==.
+            with closing(catalog.sqlite3.connect(output / "sources.sqlite")) as db, db:
+                db.execute("UPDATE metadata SET value_json = 'false' WHERE key = 'accepted_coordinate_rows'")
+            report["artifact_sha256"]["sources.sqlite"] = catalog.digest(output / "sources.sqlite")
+            (output / "manifest.json").write_text(json.dumps(report), encoding="utf-8")
+            self.assert_failed_verification(output)
+
+    @staticmethod
+    def metadata_fixture(directory):
+        sources = directory / "records"
+        sources.mkdir()
+        record = {"source_id": "metadata-fixture", "game": "synthetic game",
+                  "admission": "qualitative_only", "inspection_date": "2026-01-01",
+                  "url": "https://example.invalid/video", "creator": "fixture",
+                  "numerical_annotations": 0, "flight_fit_eligible": False}
+        (sources / "record.json").write_text(json.dumps(record), encoding="utf-8")
+        return sources
+
+    def test_rejects_blank_revision_before_publication(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = self.metadata_fixture(Path(temporary))
+            for index, revision in enumerate(("", "   ")):
+                output = Path(temporary) / str(index)
+                with self.assertRaisesRegex(ValueError, "repository_revision"):
+                    catalog.build_catalog(sources, output, revision)
+                self.assertFalse(output.exists())
+
+    def assert_failed_verification(self, output):
+        before = {path.name: path.read_bytes() for path in output.iterdir()}
+        failed = subprocess.run([sys.executable, str(SCRIPT), str(output), "--verify"],
+                                capture_output=True, text=True)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("Source catalog failed:", failed.stderr)
+        self.assertEqual(failed.stdout, "")
+        self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, before)
+
     def test_invalid_records_never_publish(self):
         original = catalog.overview.load_sources(ROOT / "data" / "sources")[0]
         cases = [[], [None], [original, original],

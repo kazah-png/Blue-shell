@@ -6,7 +6,7 @@ Use Python 3.9 or later, with its standard-library SQLite support, to build a ne
 python scripts/source-catalog.py work/source-catalog
 ```
 
-Choose a directory that does not exist. The command creates `sources.sqlite`, `overview.svg` and `manifest.json`; it does not modify the source JSON or update an existing database. Use `--revision COMMIT` to declare the corresponding repository revision, otherwise it is explicitly `unknown`. Actions supplies its actual revision and publishes this bundle as `video-source-catalog`. `--sources DIRECTORY` selects another directory of records following the same basic schema.
+Choose a directory that does not exist. The command creates `sources.sqlite`, `overview.svg` and `manifest.json`; it does not modify the source JSON or update an existing database. Use `--revision COMMIT` to declare the corresponding repository revision, otherwise it is explicitly `unknown`. Blank revision declarations are rejected. Actions supplies its actual revision and publishes this bundle as `video-source-catalog`. `--sources DIRECTORY` selects another directory of records following the same basic schema.
 
 The four current records are previously inspected MK64 and Double Dash sources, all declared qualitative-only with zero accepted coordinate rows. Exporting them is not a new inspection, and the original inspection dates remain unchanged. The SQLite catalog is a source-register snapshot, not an experiment store, annotation importer, calibration result or independent admission assessment. The JSON files remain the maintained records; changes require a fresh export.
 
@@ -46,6 +46,15 @@ python scripts/source-catalog.py work/source-catalog --verify
 
 This checks the database and SVG against the manifest, verifies SQLite
 integrity, and reconciles the stored metadata, counts and record checksums.
+Both the manifest and SQLite metadata must independently satisfy the exact
+version-1 field inventory: integer schema version 1, nonblank revision and
+tool-version strings, lowercase 64-digit SHA-256 digests, the fixed scope
+declaration, a positive source count and a nonnegative coordinate-row count
+within SQLite's signed 64-bit range. Booleans and floating-point values are
+not counts, even when numerically equal to integers. Duplicate JSON members
+(including artifact names) and duplicate SQLite metadata keys are rejected.
+Generator digests are retained declarations, not checked against the
+currently installed scripts.
 Each retained JSON record must also satisfy the exporter's required-field
 checks and match its canonical serialized representation. All eight
 queryable summary columns must agree with the corresponding JSON fields,
@@ -80,7 +89,11 @@ Use `SELECT record_json FROM sources WHERE source_id = ?` with a bound parameter
 invalid, noncanonical or malformed JSON with recomputed digests.
 Eight substituted SVGs with matching artifact digests cover incorrect
 labels, totals, status, order, missing/extra records and unrelated
-content. A valid snapshot with source IDs ordered differently from
+content. Seventeen metadata corruptions previously accepted despite
+matching artifact digests cover missing/extra fields, equal-looking numeric
+types, malformed declarations, duplicate keys and inconsistent SQLite
+value types. Blank export revisions are rejected before publication.
+A valid snapshot with source IDs ordered differently from
 filenames, escaped Unicode text and unavailable original records still
 verifies. Checks leave the input bundle unchanged. Invalid or duplicate records fail before
 the destination is created. The database is built transactionally in a temporary directory, closed and checked with SQLite's integrity check before publication. A filesystem failure during the final directory copy can leave a partial output; the command then fails, and that directory must not be treated as a completed catalog. Preserve an existing bundle and use a new destination when retrying.

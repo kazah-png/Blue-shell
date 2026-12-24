@@ -6,6 +6,7 @@ from contextlib import closing
 import hashlib
 import importlib.util
 import json
+import re
 from pathlib import Path
 import shutil
 import sqlite3
@@ -17,6 +18,55 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("source_overview", Path(__file__).with_name("source-overview.py"))
 overview = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(overview)
+
+
+ARTIFACTS = ("sources.sqlite", "overview.svg")
+SCOPE = "Declared source records; no new inspection, measurements, calibration or experiment store."
+METADATA_FIELDS = {
+    "schema_version", "repository_revision", "python_version", "sqlite_version",
+    "generator_sha256", "overview_generator_sha256", "source_count",
+    "accepted_coordinate_rows", "scope",
+}
+
+
+def unique_json_members(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON member: {key}.")
+        result[key] = value
+    return result
+
+
+def reject_nonfinite(value):
+    raise ValueError(f"Non-finite JSON number: {value}.")
+
+
+def strict_json(text):
+    return json.loads(text, object_pairs_hook=unique_json_members,
+                      parse_constant=reject_nonfinite)
+
+
+def valid_checksum(value):
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def validate_metadata(metadata):
+    if not isinstance(metadata, dict) or set(metadata) != METADATA_FIELDS:
+        raise ValueError("Catalog metadata must contain exactly the version-1 fields.")
+    if type(metadata["schema_version"]) is not int or metadata["schema_version"] != 1:
+        raise ValueError("Unsupported catalog metadata schema version.")
+    for key in ("repository_revision", "python_version", "sqlite_version"):
+        if not isinstance(metadata[key], str) or not metadata[key].strip():
+            raise ValueError(f"Invalid catalog metadata text: {key}.")
+    for key in ("generator_sha256", "overview_generator_sha256"):
+        if not valid_checksum(metadata[key]):
+            raise ValueError(f"Invalid catalog metadata checksum: {key}.")
+    for key, minimum in (("source_count", 1), ("accepted_coordinate_rows", 0)):
+        if type(metadata[key]) is not int or not minimum <= metadata[key] < 2**63:
+            raise ValueError(f"Invalid catalog metadata count: {key}.")
+    if metadata["scope"] != SCOPE:
+        raise ValueError("Unsupported catalog scope declaration.")
 
 
 def digest(path):
@@ -48,8 +98,9 @@ def build_catalog(directory, destination, revision="unknown"):
             "overview_generator_sha256": digest(Path(overview.__file__)),
             "source_count": len(records),
             "accepted_coordinate_rows": sum(record["numerical_annotations"] for record in records),
-            "scope": "Declared source records; no new inspection, measurements, calibration or experiment store.",
+            "scope": SCOPE,
         }
+        validate_metadata(metadata)
         with closing(sqlite3.connect(database)) as connection:
             with connection:
                 connection.execute("PRAGMA user_version = 1")
@@ -73,7 +124,7 @@ def build_catalog(directory, destination, revision="unknown"):
                 raise ValueError("SQLite integrity check failed.")
         with (bundle / "overview.svg").open("w", encoding="utf-8", newline="\n") as figure:
             figure.write(overview.render(records))
-        metadata["artifact_sha256"] = {name: digest(bundle / name) for name in ("sources.sqlite", "overview.svg")}
+        metadata["artifact_sha256"] = {name: digest(bundle / name) for name in ARTIFACTS}
         (bundle / "manifest.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
         # Publish only a completed database and matching figure into a new directory.
         shutil.copytree(bundle, destination)
@@ -82,13 +133,15 @@ def build_catalog(directory, destination, revision="unknown"):
 
 def verify_catalog(directory):
     """Check that the files and summary agree, without rewriting the bundle."""
-    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
-    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
-        raise ValueError("Unsupported source catalog manifest version.")
-    filenames = ("sources.sqlite", "overview.svg")
+    manifest = strict_json((directory / "manifest.json").read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise ValueError("Expected a source catalog manifest object.")
     checksums = manifest.get("artifact_sha256")
-    if not isinstance(checksums, dict) or set(checksums) != set(filenames):
-        raise ValueError("Manifest must name exactly the SQLite database and SVG artifacts.")
+    if (not isinstance(checksums, dict) or set(checksums) != set(ARTIFACTS)
+            or not all(valid_checksum(value) for value in checksums.values())):
+        raise ValueError("Manifest must name exactly the SQLite database and SVG artifacts with SHA-256 digests.")
+    declared = {key: value for key, value in manifest.items() if key != "artifact_sha256"}
+    validate_metadata(declared)
     figure = (directory / "overview.svg").read_bytes()
     if hashlib.sha256(figure).hexdigest() != checksums["overview.svg"]:
         raise ValueError("Artifact checksum mismatch: overview.svg.")
@@ -104,9 +157,15 @@ def verify_catalog(directory):
             raise ValueError("Unsupported SQLite catalog schema version.")
         if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise ValueError("SQLite integrity check failed.")
-        metadata = {key: json.loads(value)
-                    for key, value in connection.execute("SELECT key, value_json FROM metadata")}
-        if metadata != {key: value for key, value in manifest.items() if key != "artifact_sha256"}:
+        metadata = {}
+        for key, value in connection.execute("SELECT key, value_json FROM metadata"):
+            if not isinstance(key, str) or key in metadata:
+                raise ValueError("Invalid or duplicate SQLite metadata key.")
+            if not isinstance(value, str):
+                raise ValueError(f"Invalid SQLite metadata JSON: {key}.")
+            metadata[key] = strict_json(value)
+        validate_metadata(metadata)
+        if metadata != declared:
             raise ValueError("Manifest and SQLite metadata disagree.")
         counts = connection.execute(
             "SELECT count(*), coalesce(sum(numerical_annotations), 0) FROM sources"
@@ -147,7 +206,7 @@ def main():
     try:
         result = (verify_catalog(args.output) if args.verify
                   else build_catalog(args.sources, args.output, args.revision))
-    except (OSError, ValueError, TypeError, KeyError, OverflowError, sqlite3.Error) as error:
+    except (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError, sqlite3.Error) as error:
         print("Source catalog failed: " + str(error), file=sys.stderr)
         return 1
     action = "Verified" if args.verify else "Stored"
