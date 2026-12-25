@@ -23,7 +23,11 @@ The figure describes the export process, not a physical experiment. The exported
 
 ## Schema and provenance
 
-`PRAGMA user_version` is `1`. The `sources` table has one row per unique `source_id`:
+Version 1 uses exactly two ordinary rowid tables, `metadata` and
+`sources`, with a text primary key (and its SQLite-created index)
+in each table. The defining SQL, declared types, NOT NULL and CHECK
+constraints form part of the exporter schema. `PRAGMA user_version`
+is `1`. The `sources` table has one row per unique `source_id`:
 
 | Column | Meaning |
 | --- | --- |
@@ -46,6 +50,15 @@ python scripts/source-catalog.py work/source-catalog --verify
 
 This checks the database and SVG against the manifest, verifies SQLite
 integrity, and reconciles the stored metadata, counts and record checksums.
+Before querying application tables, the verifier compares the
+[SQLite schema table](https://sqlite.org/schematab.html) with the exporter's
+two version-1 table definitions (ignoring whitespace) and their two
+implicit primary-key indexes. Extra objects, substituted views,
+WITHOUT ROWID tables, shadowed rowid columns, changed types,
+collations or missing constraints fail verification even if every
+retained value and artifact digest agrees. The original source
+export format has not changed; this checks its structure, not
+byte-identical database pages or SQLite's internal page numbering.
 Both the manifest and SQLite metadata must independently satisfy the exact
 version-1 field inventory: integer schema version 1, nonblank revision and
 tool-version strings, lowercase 64-digit SHA-256 digests, the fixed scope
@@ -59,7 +72,9 @@ Each retained JSON record must also satisfy the exporter's required-field
 checks and match its canonical serialized representation. All eight
 queryable summary columns must agree with the corresponding JSON fields,
 including the exact source identifier, annotation count and boolean
-declaration. The verifier also renders the complete validated database
+declaration. Stored text must be text, and numeric summaries and aggregate
+counts must be integers rather than merely numerically equal values.
+The verifier also renders the complete validated database
 records in their original export order (ascending rowid in the
 version-1 table) and compares the resulting UTF-8 bytes with the
 exported overview. This does not need the original source directory
@@ -93,6 +108,12 @@ content. Seventeen metadata corruptions previously accepted despite
 matching artifact digests cover missing/extra fields, equal-looking numeric
 types, malformed declarations, duplicate keys and inconsistent SQLite
 value types. Blank export revisions are rejected before publication.
+Fifteen schema substitutions use freshly computed artifact digests
+and unchanged canonical source records and metadata; fourteen had
+passed verification before structural checking was introduced. The
+tests also retain a valid version-1 database rebuilt with equivalent
+SQL whitespace to check that formatting differences do not prevent
+verification.
 A valid snapshot with source IDs ordered differently from
 filenames, escaped Unicode text and unavailable original records still
 verifies. Checks leave the input bundle unchanged. Invalid or duplicate records fail before

@@ -28,6 +28,20 @@ METADATA_FIELDS = {
     "accepted_coordinate_rows", "scope",
 }
 
+# Version 1 is an exported artifact with two ordinary rowid tables. Share
+# the defining statements with verification, keeping the original layout.
+SCHEMA_SQL = {
+    "metadata": "CREATE TABLE metadata (key TEXT PRIMARY KEY NOT NULL, value_json TEXT NOT NULL)",
+    "sources": """CREATE TABLE sources (
+        source_id TEXT PRIMARY KEY NOT NULL,
+        game TEXT NOT NULL, admission TEXT NOT NULL, inspection_date TEXT NOT NULL,
+        url TEXT NOT NULL, creator TEXT NOT NULL,
+        numerical_annotations INTEGER NOT NULL CHECK (numerical_annotations >= 0),
+        flight_fit_eligible INTEGER NOT NULL CHECK (flight_fit_eligible IN (0, 1)),
+        record_json TEXT NOT NULL, record_sha256 TEXT NOT NULL
+    )""",
+}
+
 
 def unique_json_members(pairs):
     result = {}
@@ -69,6 +83,29 @@ def validate_metadata(metadata):
         raise ValueError("Unsupported catalog scope declaration.")
 
 
+def normalized_schema_sql(sql):
+    # SQLite preserves the CREATE definition with documented normalization.
+    # Our v1 definitions contain no quoted text or string literals; only
+    # permit differences in whitespace, not in constraints or identifiers.
+    return " ".join(sql.split()) if sql is not None else None
+
+
+def validate_schema(connection):
+    # sqlite_master is the historical alias of sqlite_schema, available in
+    # older SQLite versions as well. Each text primary key creates one
+    # autoindex with NULL SQL; WITHOUT ROWID, views and user-added objects
+    # do not have this inventory. Check before querying application tables.
+    expected = []
+    for table, sql in SCHEMA_SQL.items():
+        expected.append(("table", table, table, normalized_schema_sql(sql)))
+        expected.append(("index", f"sqlite_autoindex_{table}_1", table, None))
+    actual = [(kind, name, table, normalized_schema_sql(sql))
+              for kind, name, table, sql in connection.execute(
+                  "SELECT type, name, tbl_name, sql FROM main.sqlite_master ORDER BY type, name, tbl_name")]
+    if actual != sorted(expected, key=lambda row: row[:3]):
+        raise ValueError("Unexpected SQLite catalog schema: expected the version-1 tables and primary-key indexes.")
+
+
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -104,15 +141,8 @@ def build_catalog(directory, destination, revision="unknown"):
         with closing(sqlite3.connect(database)) as connection:
             with connection:
                 connection.execute("PRAGMA user_version = 1")
-                connection.execute("CREATE TABLE metadata (key TEXT PRIMARY KEY NOT NULL, value_json TEXT NOT NULL)")
-                connection.execute("""CREATE TABLE sources (
-                    source_id TEXT PRIMARY KEY NOT NULL,
-                    game TEXT NOT NULL, admission TEXT NOT NULL, inspection_date TEXT NOT NULL,
-                    url TEXT NOT NULL, creator TEXT NOT NULL,
-                    numerical_annotations INTEGER NOT NULL CHECK (numerical_annotations >= 0),
-                    flight_fit_eligible INTEGER NOT NULL CHECK (flight_fit_eligible IN (0, 1)),
-                    record_json TEXT NOT NULL, record_sha256 TEXT NOT NULL
-                )""")
+                for sql in SCHEMA_SQL.values():
+                    connection.execute(sql)
                 for record in records:
                     encoded = canonical_record(record)
                     connection.execute("INSERT INTO sources VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -120,6 +150,7 @@ def build_catalog(directory, destination, revision="unknown"):
                                         hashlib.sha256(encoded.encode("utf-8")).hexdigest()))
                 connection.executemany("INSERT INTO metadata VALUES (?, ?)",
                                        [(key, json.dumps(value)) for key, value in metadata.items()])
+            validate_schema(connection)
             if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                 raise ValueError("SQLite integrity check failed.")
         with (bundle / "overview.svg").open("w", encoding="utf-8", newline="\n") as figure:
@@ -155,6 +186,7 @@ def verify_catalog(directory):
         connection.execute("PRAGMA trusted_schema = OFF")
         if connection.execute("PRAGMA user_version").fetchone() != (1,):
             raise ValueError("Unsupported SQLite catalog schema version.")
+        validate_schema(connection)
         if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise ValueError("SQLite integrity check failed.")
         metadata = {}
@@ -170,7 +202,8 @@ def verify_catalog(directory):
         counts = connection.execute(
             "SELECT count(*), coalesce(sum(numerical_annotations), 0) FROM sources"
         ).fetchone()
-        if counts != (manifest["source_count"], manifest["accepted_coordinate_rows"]):
+        if (any(type(value) is not int for value in counts)
+                or counts != (manifest["source_count"], manifest["accepted_coordinate_rows"])):
             raise ValueError("Stored source counts do not match the catalog summary.")
         # The exporter inserts records in source filename order. Rowid
         # records that order in the version-1 table, even when source_id
@@ -184,11 +217,13 @@ def verify_catalog(directory):
             source_id = summary[0]
             if not isinstance(encoded, str) or hashlib.sha256(encoded.encode("utf-8")).hexdigest() != checksum:
                 raise ValueError(f"Stored record checksum mismatch: {source_id}.")
-            record = json.loads(encoded)
+            record = strict_json(encoded)
             overview.validate_record(record, source_id)
             if canonical_record(record) != encoded:
                 raise ValueError(f"Stored record is not canonical JSON: {source_id}.")
-            if tuple(summary) != record_summary(record):
+            if (not all(isinstance(value, str) for value in summary[:6])
+                    or any(type(value) is not int for value in summary[6:])
+                    or tuple(summary) != record_summary(record)):
                 raise ValueError(f"Stored record summary mismatch: {source_id}.")
             records.append(record)
         if overview.render(records).encode("utf-8") != figure:

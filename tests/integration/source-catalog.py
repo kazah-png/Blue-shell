@@ -298,14 +298,94 @@ class SourceCatalogTests(unittest.TestCase):
                     catalog.build_catalog(sources, output, revision)
                 self.assertFalse(output.exists())
 
-    def assert_failed_verification(self, output):
+    def assert_failed_verification(self, output, expected_error=None):
         before = {path.name: path.read_bytes() for path in output.iterdir()}
         failed = subprocess.run([sys.executable, str(SCRIPT), str(output), "--verify"],
                                 capture_output=True, text=True)
         self.assertNotEqual(failed.returncode, 0)
         self.assertIn("Source catalog failed:", failed.stderr)
+        if expected_error is not None:
+            self.assertIn(expected_error, failed.stderr)
         self.assertEqual(failed.stdout, "")
         self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, before)
+
+    def test_rejects_schema_substitutions_even_with_consistent_artifact_digests(self):
+        # The existing verifier already checks all row values. Keep those
+        # values and original ordering while changing only the v1 schema.
+        def rebuild(db, table, transform):
+            sql = db.execute("SELECT sql FROM sqlite_master WHERE name=?", (table,)).fetchone()[0]
+            changed = transform(sql)
+            self.assertNotEqual(changed, sql)
+            db.execute(f"ALTER TABLE {table} RENAME TO old_{table}")
+            db.execute(changed)
+            columns = ", ".join(row[1] for row in db.execute(f"PRAGMA table_info(old_{table})"))
+            db.execute(f"INSERT INTO {table} ({columns}) SELECT {columns} FROM old_{table} ORDER BY rowid")
+            db.execute(f"DROP TABLE old_{table}")
+
+        def view(db, table):
+            db.execute(f"ALTER TABLE {table} RENAME TO old_{table}")
+            db.execute(f"CREATE VIEW {table} AS SELECT * FROM old_{table}")
+
+        changes = {
+            "extra-table": lambda db: db.execute("CREATE TABLE other (note TEXT)"),
+            "extra-view": lambda db: db.execute("CREATE VIEW other AS SELECT source_id FROM sources"),
+            "extra-index": lambda db: db.execute("CREATE INDEX other ON sources (game)"),
+            "extra-trigger": lambda db: db.execute(
+                "CREATE TRIGGER other AFTER INSERT ON sources BEGIN SELECT 1; END"),
+            "metadata-without-primary-key": lambda db: rebuild(
+                db, "metadata", lambda sql: sql.replace(" PRIMARY KEY", "")),
+            "metadata-without-rowid": lambda db: rebuild(
+                db, "metadata", lambda sql: sql+" WITHOUT ROWID"),
+            "metadata-view": lambda db: view(db, "metadata"),
+            "sources-view": lambda db: view(db, "sources"),
+            "extra-source-column": lambda db: db.execute("ALTER TABLE sources ADD COLUMN notes TEXT"),
+            "shadowed-rowid": lambda db: rebuild(
+                db, "sources", lambda sql: sql.rstrip()[:-1]+", rowid INTEGER DEFAULT 1)"),
+            "numeric-affinity": lambda db: rebuild(
+                db, "sources", lambda sql: sql.replace("INTEGER NOT NULL", "REAL NOT NULL")),
+            "no-annotation-check": lambda db: rebuild(
+                db, "sources", lambda sql: sql.replace(" CHECK (numerical_annotations >= 0)", "")),
+            "no-boolean-check": lambda db: rebuild(
+                db, "sources", lambda sql: sql.replace(" CHECK (flight_fit_eligible IN (0, 1))", "")),
+            "sources-without-primary-key": lambda db: rebuild(
+                db, "sources", lambda sql: sql.replace(" PRIMARY KEY", "")),
+            "source-key-collation": lambda db: rebuild(
+                db, "sources", lambda sql: sql.replace("source_id TEXT", "source_id TEXT COLLATE NOCASE")),
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = self.metadata_fixture(Path(temporary))
+            for label, change in changes.items():
+                with self.subTest(case=label):
+                    output = Path(temporary)/label
+                    report = catalog.build_catalog(sources, output)
+                    with closing(catalog.sqlite3.connect(output / "sources.sqlite")) as db, db:
+                        before = db.execute("SELECT source_id, record_json, record_sha256 FROM sources").fetchall()
+                        metadata = db.execute("SELECT key, value_json FROM metadata ORDER BY key").fetchall()
+                        change(db)
+                        self.assertEqual(db.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
+                        self.assertEqual(db.execute(
+                            "SELECT source_id, record_json, record_sha256 FROM sources").fetchall(), before)
+                        self.assertEqual(db.execute(
+                            "SELECT key, value_json FROM metadata ORDER BY key").fetchall(), metadata)
+                    report["artifact_sha256"]["sources.sqlite"] = catalog.digest(output / "sources.sqlite")
+                    (output/"manifest.json").write_text(json.dumps(report), encoding="utf-8")
+                    self.assert_failed_verification(output, "Unexpected SQLite catalog schema")
+
+    def test_whitespace_equivalent_version_one_schema_verifies(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = self.metadata_fixture(Path(temporary))
+            output = Path(temporary)/"catalog"
+            report = catalog.build_catalog(sources, output)
+            with closing(catalog.sqlite3.connect(output/"sources.sqlite")) as db, db:
+                for table in ("metadata", "sources"):
+                    sql = db.execute("SELECT sql FROM sqlite_master WHERE name=?", (table,)).fetchone()[0]
+                    db.execute(f"ALTER TABLE {table} RENAME TO old_{table}")
+                    db.execute("\n".join(sql.split()))
+                    db.execute(f"INSERT INTO {table} SELECT * FROM old_{table} ORDER BY rowid")
+                    db.execute(f"DROP TABLE old_{table}")
+            report["artifact_sha256"]["sources.sqlite"] = catalog.digest(output/"sources.sqlite")
+            (output/"manifest.json").write_text(json.dumps(report), encoding="utf-8")
+            self.assertEqual(catalog.verify_catalog(output), report)
 
     def test_invalid_records_never_publish(self):
         original = catalog.overview.load_sources(ROOT / "data" / "sources")[0]
