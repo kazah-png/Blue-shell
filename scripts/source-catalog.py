@@ -43,24 +43,6 @@ SCHEMA_SQL = {
 }
 
 
-def unique_json_members(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"Duplicate JSON member: {key}.")
-        result[key] = value
-    return result
-
-
-def reject_nonfinite(value):
-    raise ValueError(f"Non-finite JSON number: {value}.")
-
-
-def strict_json(text):
-    return json.loads(text, object_pairs_hook=unique_json_members,
-                      parse_constant=reject_nonfinite)
-
-
 def valid_checksum(value):
     return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
 
@@ -164,7 +146,7 @@ def build_catalog(directory, destination, revision="unknown"):
 
 def verify_catalog(directory):
     """Check that the files and summary agree, without rewriting the bundle."""
-    manifest = strict_json((directory / "manifest.json").read_text(encoding="utf-8"))
+    manifest = overview.strict_json((directory / "manifest.json").read_text(encoding="utf-8"))
     if not isinstance(manifest, dict):
         raise ValueError("Expected a source catalog manifest object.")
     checksums = manifest.get("artifact_sha256")
@@ -195,7 +177,7 @@ def verify_catalog(directory):
                 raise ValueError("Invalid or duplicate SQLite metadata key.")
             if not isinstance(value, str):
                 raise ValueError(f"Invalid SQLite metadata JSON: {key}.")
-            metadata[key] = strict_json(value)
+            metadata[key] = overview.strict_json(value)
         validate_metadata(metadata)
         if metadata != declared:
             raise ValueError("Manifest and SQLite metadata disagree.")
@@ -217,7 +199,7 @@ def verify_catalog(directory):
             source_id = summary[0]
             if not isinstance(encoded, str) or hashlib.sha256(encoded.encode("utf-8")).hexdigest() != checksum:
                 raise ValueError(f"Stored record checksum mismatch: {source_id}.")
-            record = strict_json(encoded)
+            record = overview.strict_json(encoded)
             overview.validate_record(record, source_id)
             if canonical_record(record) != encoded:
                 raise ValueError(f"Stored record is not canonical JSON: {source_id}.")

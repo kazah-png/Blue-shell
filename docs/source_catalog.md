@@ -38,7 +38,7 @@ is `1`. The `sources` table has one row per unique `source_id`:
 | `record_json` | Complete record, including notes, sampled observations, nested fields and explicit nulls |
 | `record_sha256` | SHA-256 of the UTF-8 bytes of the stored canonical JSON text |
 
-Canonical JSON uses sorted keys, compact separators and unescaped Unicode. Its digest identifies that stored representation, **not** the original JSON file's formatting or a video recording. Parameterized inserts preserve quotes and text as data. Counts must fit SQLite's signed 64-bit integer storage. The shared overview loader checks required text fields, unique identifiers, annotation counts and booleans; it does not validate all nested fields, date/URL semantics, or the truth of source claims. Non-finite JSON numbers are rejected during serialization.
+Canonical JSON uses sorted keys, compact separators and unescaped Unicode. Its digest identifies that stored representation, **not** the original JSON file's formatting or a video recording. Parameterized inserts preserve quotes and text as data. Counts must fit SQLite's signed 64-bit integer storage. The shared overview loader checks required text fields, unique identifiers, annotation counts and booleans; it does not validate all nested fields, date/URL semantics, or the truth of source claims. The overview loader and the catalog verifier share a strict JSON decoder. Duplicate members at any nesting depth (including escaped spellings of the same key), non-finite numeric literals and numeric exponents that overflow to infinity are rejected before rendering or export. Finite numbers retain standard Python JSON numeric semantics; this is not arbitrary-precision decimal storage.
 
 The `metadata` table holds `key` and JSON-encoded `value_json`: schema version, declared repository revision, Python/SQLite versions, generator-script checksums, source count, total declared coordinate rows and scope. The external manifest repeats these values and adds SHA-256 checksums of the finalized database and SVG. These checksums identify artifacts, not authenticity. A revision supplied manually is a declaration; the script does not check it against Git or prove the input directory matches that revision. Reproducibility means equivalent stored records and figures; byte-identical SQLite files across SQLite versions are not promised.
 
@@ -107,7 +107,7 @@ labels, totals, status, order, missing/extra records and unrelated
 content. Seventeen metadata corruptions previously accepted despite
 matching artifact digests cover missing/extra fields, equal-looking numeric
 types, malformed declarations, duplicate keys and inconsistent SQLite
-value types. Blank export revisions are rejected before publication.
+value types. Blank export revisions are rejected before publication. Ten ambiguous or non-finite input records are rejected by the common loader, without changing their source text or creating a bundle; a valid nested Unicode record still round-trips.
 Fifteen schema substitutions use freshly computed artifact digests
 and unchanged canonical source records and metadata; fourteen had
 passed verification before structural checking was introduced. The

@@ -4,6 +4,7 @@
 import argparse
 from html import escape
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -13,6 +14,31 @@ OUTPUT = ROOT / "assets" / "video-evidence.svg"
 
 
 TEXT_FIELDS = ("source_id", "game", "admission", "inspection_date", "url", "creator")
+
+
+def unique_json_members(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON member: {key}.")
+        result[key] = value
+    return result
+
+
+def reject_nonfinite(value):
+    raise ValueError(f"Non-finite JSON number: {value}.")
+
+
+def finite_float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        reject_nonfinite(value)
+    return number
+
+
+def strict_json(text):
+    return json.loads(text, object_pairs_hook=unique_json_members,
+                      parse_constant=reject_nonfinite, parse_float=finite_float)
 
 
 def validate_record(record, label):
@@ -30,7 +56,7 @@ def load_sources(directory=None):
     sources = []
     seen = set()
     for path in sorted((directory or ROOT / "data" / "sources").glob("*.json")):
-        record = json.loads(path.read_text(encoding="utf-8"))
+        record = strict_json(path.read_text(encoding="utf-8"))
         validate_record(record, path.name)
         if record["source_id"] in seen:
             raise ValueError("Duplicate source identifier: " + record["source_id"])
@@ -86,7 +112,7 @@ def main():
             with OUTPUT.open("w", encoding="utf-8", newline="\n") as destination:
                 destination.write(figure)
             print("Wrote assets/video-evidence.svg.")
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError) as error:
         print("Source overview failed: " + str(error), file=sys.stderr)
         return 1
     return 0

@@ -387,6 +387,49 @@ class SourceCatalogTests(unittest.TestCase):
             (output/"manifest.json").write_text(json.dumps(report), encoding="utf-8")
             self.assertEqual(catalog.verify_catalog(output), report)
 
+    def test_source_json_rejects_ambiguous_or_nonfinite_members_before_export(self):
+        record = {"source_id": "fixture", "game": "synthetic game",
+                  "admission": "qualitative_only", "inspection_date": "2026-01-01",
+                  "url": "https://example.invalid/video", "creator": "fixture",
+                  "numerical_annotations": 0, "flight_fit_eligible": False}
+        base = json.dumps(record, ensure_ascii=False)
+        cases = {
+            "duplicate-summary": '{"game":"other", ' + base[1:],
+            "equal-duplicate": '{"source_id":"fixture", ' + base[1:],
+            "escaped-duplicate": r'{"sourc\u0065_id":"other", ' + base[1:],
+            "nested-duplicate": base[:-1] + ', "notes":{"text":"a","text":"b"}}',
+            "array-duplicate": base[:-1] + ', "notes":[{"a":1,"a":2}]}',
+            "nan": base[:-1] + ', "notes":[NaN]}',
+            "positive-infinity": base[:-1] + ', "notes":[Infinity]}',
+            "negative-infinity": base[:-1] + ', "notes":[-Infinity]}',
+            "positive-overflow": base[:-1] + ', "notes":[1e10000]}',
+            "negative-overflow": base[:-1] + ', "notes":[-1e10000]}',
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = Path(temporary) / "records"
+            sources.mkdir()
+            path = sources / "fixture.json"
+            output = Path(temporary) / "catalog"
+            for label, payload in cases.items():
+                with self.subTest(case=label):
+                    path.write_text(payload, encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "Duplicate JSON member|Non-finite JSON number"):
+                        catalog.overview.load_sources(sources)
+                    with self.assertRaisesRegex(ValueError, "Duplicate JSON member|Non-finite JSON number"):
+                        catalog.build_catalog(sources, output)
+                    self.assertFalse(output.exists())
+                    self.assertEqual(path.read_text(encoding="utf-8"), payload)
+            # Distinct keys in distinct objects, escaped Unicode and finite
+            # scientific notation remain ordinary JSON data.
+            valid = dict(record, notes=[{"text": "Café", "value": 1.25e-100},
+                                        {"text": "other", "value": -1e100}])
+            path.write_text(json.dumps(valid), encoding="utf-8")
+            self.assertEqual(catalog.overview.load_sources(sources), [valid])
+            report = catalog.build_catalog(sources, output)
+            self.assertEqual(catalog.verify_catalog(output), report)
+            with closing(catalog.sqlite3.connect(output / "sources.sqlite")) as db:
+                self.assertEqual(json.loads(db.execute("SELECT record_json FROM sources").fetchone()[0]), valid)
+
     def test_invalid_records_never_publish(self):
         original = catalog.overview.load_sources(ROOT / "data" / "sources")[0]
         cases = [[], [None], [original, original],
